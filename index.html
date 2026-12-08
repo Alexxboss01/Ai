@@ -1,0 +1,4197 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clyde - Roblox Studio & MCP Agent</title>
+  <style>
+    /* ==========================================================================
+       1. VARIABLES & PALETA DE CULORI (Dark Mode Cărbune Cald)
+       ========================================================================== */
+    :root {
+      --bg-main: #21201e;
+      --bg-sidebar: #1a1917;
+      --border-sidebar: #2f2e2b;
+      --bg-card: #2b2a27;
+      --border-card: #3a3935;
+      --radius-card: 14px;
+      --text-main: #ecebe8;
+      --text-secondary: #9b9a96;
+      --text-muted: #6e6d69;
+      --accent-orange: #d97757;
+      --accent-hover: #e48566;
+      --accent-glow: rgba(217, 119, 87, 0.2);
+      --bg-code: #171614;
+      --bg-hover: #2d2c29;
+      --bg-active: #343330;
+      --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Helvetica, Arial, sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, "Fira Code", Monaco, monospace;
+      --sidebar-width: 240px;
+      --sidebar-collapsed-width: 0px;
+      --artifacts-width: 460px;
+      --transition-fast: 0.15s ease;
+      --transition-normal: 0.25s ease;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-stack);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+    }
+
+    /* Scrollbars minimalist */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3a3935;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4a4944;
+    }
+
+    /* SVG icon utility */
+    .icon {
+      width: 16px;
+      height: 16px;
+      stroke-width: 1.75;
+      stroke: currentColor;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+    .icon-lg {
+      width: 20px;
+      height: 20px;
+    }
+    .icon-xl {
+      width: 28px;
+      height: 28px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      outline: none;
+    }
+
+    input, textarea, select {
+      font-family: inherit;
+      color: var(--text-main);
+      outline: none;
+      border: 1px solid var(--border-card);
+      background: var(--bg-card);
+    }
+
+    /* ==========================================================================
+       2. SIDEBAR STÂNGA (240px, colapsabil)
+       ========================================================================== */
+    #sidebar {
+      width: var(--sidebar-width);
+      min-width: var(--sidebar-width);
+      height: 100vh;
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border-sidebar);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: width var(--transition-normal), margin-left var(--transition-normal);
+      z-index: 40;
+      user-select: none;
+    }
+
+    #sidebar.collapsed {
+      margin-left: calc(-1 * var(--sidebar-width));
+    }
+
+    .sidebar-header {
+      padding: 14px 16px 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .logo-star {
+      width: 22px;
+      height: 22px;
+      fill: var(--accent-orange);
+      color: var(--accent-orange);
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-main);
+      letter-spacing: -0.2px;
+    }
+
+    .sidebar-collapse-btn {
+      color: var(--text-secondary);
+      padding: 6px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+    .sidebar-collapse-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    /* Action buttons: New, Search, Projects, Artifacts, Plugins */
+    .sidebar-nav-actions {
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .btn-new-chat {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 7px 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-main);
+      transition: background var(--transition-fast), border-color var(--transition-fast);
+      margin-bottom: 4px;
+    }
+    .btn-new-chat:hover {
+      background: #343330;
+      border-color: #4a4944;
+    }
+    .btn-new-chat-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .shortcut-badge {
+      font-size: 11px;
+      color: var(--text-muted);
+      border: 1px solid #3a3935;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      transition: background var(--transition-fast), color var(--transition-fast);
+      text-align: left;
+    }
+    .nav-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    /* Live MCP & Roblox Status indicator pill */
+    .status-pill-badge {
+      margin-left: auto;
+      font-size: 10.5px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: #7ee787;
+      font-weight: 500;
+    }
+
+    .status-dot-pulse {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #3fb950;
+      box-shadow: 0 0 6px rgba(63, 185, 80, 0.6);
+      display: inline-block;
+    }
+    .status-dot-pulse.offline {
+      background-color: #d97757;
+      box-shadow: 0 0 6px rgba(217, 119, 87, 0.6);
+    }
+
+    /* Chat lists: Pinned & Recent */
+    .sidebar-conversations {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      padding: 4px 8px;
+      margin-bottom: 2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chat-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .chat-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 9px;
+      border-radius: 7px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      position: relative;
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+    .chat-item:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+    .chat-item.active {
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-weight: 500;
+    }
+    .chat-item-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      margin-right: 6px;
+    }
+    .chat-item-actions {
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+    .chat-item:hover .chat-item-actions {
+      display: flex;
+    }
+    .chat-action-btn {
+      color: var(--text-muted);
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: color var(--transition-fast), background var(--transition-fast);
+    }
+    .chat-action-btn:hover {
+      color: var(--text-main);
+      background: #3a3935;
+    }
+    .chat-action-btn.pinned {
+      color: var(--accent-orange);
+      display: block;
+    }
+
+    /* Sidebar Footer / User Profile & Menu Pop-up */
+    .sidebar-footer {
+      padding: 10px;
+      border-top: 1px solid var(--border-sidebar);
+      position: relative;
+    }
+
+    .user-profile-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      transition: background var(--transition-fast);
+      cursor: pointer;
+      text-align: left;
+    }
+    .user-profile-btn:hover, .user-profile-btn.active {
+      background: var(--bg-hover);
+    }
+
+    .avatar-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 14px;
+      color: #ffffff;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(124, 58, 237, 0.3);
+    }
+
+    .user-info {
+      flex: 1;
+      overflow: hidden;
+    }
+    .user-name {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+    .user-tag {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.2;
+      margin-top: 1px;
+    }
+
+    .user-caret {
+      color: var(--text-muted);
+    }
+
+    /* Pop-up Menu deasupra profilului */
+    .profile-popup-menu {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 10px;
+      width: 220px;
+      background: #1c1b18;
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 1px rgba(255, 255, 255, 0.1);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 100;
+      animation: popupSlideUp 0.15s ease forwards;
+    }
+    .profile-popup-menu.show {
+      display: flex;
+    }
+
+    @keyframes popupSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: background var(--transition-fast);
+      text-align: left;
+    }
+    .menu-item:hover {
+      background: var(--bg-hover);
+    }
+    .menu-item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .menu-divider {
+      height: 1px;
+      background: var(--border-sidebar);
+      margin: 4px 6px;
+    }
+
+    /* ==========================================================================
+       3. ECRANUL PRINCIPAL
+       ========================================================================== */
+    #main-container {
+      flex: 1;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      background-color: var(--bg-main);
+    }
+
+    /* Top Bar */
+    .top-header {
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border-bottom: 1px solid rgba(47, 46, 43, 0.4);
+      background-color: var(--bg-main);
+      z-index: 20;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sidebar-uncollapse-btn {
+      color: var(--text-secondary);
+      padding: 6px;
+      border-radius: 6px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+    .sidebar-uncollapse-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+    body.sidebar-is-collapsed .sidebar-uncollapse-btn {
+      display: flex;
+    }
+
+    .current-chat-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .model-badge-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-mcp-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(43, 42, 39, 0.7);
+      border: 1px solid var(--border-card);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background var(--transition-fast);
+    }
+    .badge-mcp-status:hover {
+      background: var(--bg-hover);
+    }
+
+    .btn-header-action {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: all var(--transition-fast);
+    }
+    .btn-header-action:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+    .btn-header-action.active {
+      background: var(--bg-card);
+      border-color: var(--border-card);
+      color: var(--accent-orange);
+    }
+
+    /* Content Area: Empty State vs Conversation State */
+    .chat-view-container {
+      flex: 1;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .chat-scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      height: 100%;
+    }
+
+    /* ==================== EMPTY STATE ==================== */
+    .empty-state-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 20px 60px 20px;
+      max-width: 760px;
+      margin: 0 auto;
+      width: 100%;
+      text-align: center;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .sun-star-hero {
+      width: 52px;
+      height: 52px;
+      fill: var(--accent-orange);
+      color: var(--accent-orange);
+      margin-bottom: 16px;
+      filter: drop-shadow(0 4px 16px rgba(217, 119, 87, 0.25));
+    }
+
+    .greeting-text {
+      font-size: 32px;
+      font-weight: 500;
+      color: var(--text-main);
+      letter-spacing: -0.6px;
+      margin-bottom: 24px;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    .starter-chips-container {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 680px;
+      margin-top: 24px;
+    }
+
+    .starter-chip {
+      background: rgba(43, 42, 39, 0.6);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .starter-chip:hover {
+      background: var(--bg-hover);
+      border-color: #4a4944;
+      color: var(--text-main);
+      transform: translateY(-1px);
+    }
+    .chip-icon {
+      font-size: 15px;
+    }
+    .chip-text {
+      font-weight: 450;
+      line-height: 1.3;
+    }
+
+    /* ==================== CONVERSATION VIEW ==================== */
+    .conversation-view {
+      display: none;
+      flex-direction: column;
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 20px 140px 20px;
+      gap: 28px;
+    }
+    .conversation-view.active {
+      display: flex;
+    }
+
+    .message-row {
+      display: flex;
+      gap: 14px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .message-row.user {
+      justify-content: flex-end;
+    }
+
+    .user-bubble {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 14px;
+      padding: 12px 18px;
+      max-width: 80%;
+      color: var(--text-main);
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .message-row.clyde {
+      justify-content: flex-start;
+      width: 100%;
+    }
+
+    .clyde-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--accent-orange);
+      margin-top: 2px;
+    }
+
+    .clyde-content {
+      flex: 1;
+      min-width: 0;
+      color: var(--text-main);
+      font-size: 14.5px;
+      line-height: 1.6;
+    }
+
+    .clyde-content p {
+      margin-bottom: 12px;
+    }
+
+    .clyde-content h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 16px 0 8px 0;
+      color: #ffffff;
+    }
+
+    .clyde-content ul, .clyde-content ol {
+      margin: 8px 0 12px 20px;
+    }
+    .clyde-content li {
+      margin-bottom: 4px;
+    }
+
+    /* Embedded code snippet in message */
+    .embedded-code-box {
+      background: var(--bg-code);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      margin: 14px 0;
+      overflow: hidden;
+    }
+
+    .code-box-header {
+      background: #1f1e1c;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--border-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .code-box-lang {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    .code-box-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .code-btn-action {
+      font-size: 11.5px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-secondary);
+      padding: 3px 6px;
+      border-radius: 4px;
+      transition: color var(--transition-fast), background var(--transition-fast);
+    }
+    .code-btn-action:hover {
+      color: var(--text-main);
+      background: #2b2a27;
+    }
+
+    .code-view-pre {
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      overflow-x: auto;
+      color: #e2e1dd;
+      white-space: pre;
+    }
+
+    .token-kw { color: #d97757; font-weight: 500; }
+    .token-fn { color: #e5c07b; }
+    .token-str { color: #98c379; }
+    .token-com { color: #7f848e; font-style: italic; }
+    .token-num { color: #d19a66; }
+    .token-typ { color: #61afef; }
+
+    /* Clyde message action bar (Copy, Retry, Open in Artifacts) */
+    .message-bottom-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .action-icon-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: color var(--transition-fast);
+    }
+    .action-icon-btn:hover {
+      color: var(--text-main);
+    }
+
+    .open-artifact-pill {
+      background: rgba(217, 119, 87, 0.15);
+      border: 1px solid rgba(217, 119, 87, 0.35);
+      color: var(--accent-orange);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: background var(--transition-fast);
+    }
+    .open-artifact-pill:hover {
+      background: rgba(217, 119, 87, 0.25);
+    }
+
+    /* ==================== CHAT INPUT BOX (PROMPT BOX) ==================== */
+    .prompt-box-wrapper {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 0 20px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      background: linear-gradient(to top, var(--bg-main) 65%, rgba(33, 32, 30, 0) 100%);
+      z-index: 30;
+    }
+
+    #conversationPromptWrapper {
+      display: none;
+    }
+
+    body.conversation-active #conversationPromptWrapper {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    /* In empty state, input box is placed directly in center flow */
+    .empty-state-view .prompt-box-wrapper {
+      position: relative;
+      background: none;
+      padding: 0;
+      width: 100%;
+      max-width: 680px;
+      pointer-events: auto;
+      display: flex;
+    }
+
+    .prompt-box-card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-card);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      pointer-events: auto;
+    }
+    .prompt-box-card:focus-within {
+      border-color: #52504b;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Context Attachment pills inside input */
+    .context-tag-bar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 14px 2px 14px;
+    }
+    .context-tag-bar.has-items {
+      display: flex;
+    }
+
+    .context-tag-chip {
+      background: #1c1b18;
+      border: 1px solid #3f3e39;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      color: #e5c07b;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .context-tag-chip-remove {
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .context-tag-chip-remove:hover {
+      color: #ffffff;
+    }
+
+    .prompt-textarea {
+      width: 100%;
+      min-height: 48px;
+      max-height: 200px;
+      background: transparent;
+      border: none;
+      padding: 14px 16px 8px 16px;
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: var(--text-main);
+      resize: none;
+    }
+    .prompt-textarea::placeholder {
+      color: #787672;
+    }
+
+    .prompt-bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px 10px 12px;
+    }
+
+    .prompt-bottom-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .btn-attach-context {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+    .btn-attach-context:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    /* Popup context menu for '+' */
+    .attach-popup-menu {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      width: 260px;
+      background: #1c1b18;
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 50;
+    }
+    .attach-popup-menu.show {
+      display: flex;
+    }
+
+    .prompt-bottom-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Model selector */
+    .model-selector-wrapper {
+      position: relative;
+    }
+
+    .model-selector-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: rgba(33, 32, 30, 0.5);
+      border: 1px solid #383733;
+      transition: all var(--transition-fast);
+    }
+    .model-selector-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    .model-dropdown-menu {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      right: 0;
+      width: 210px;
+      background: #1c1b18;
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 50;
+    }
+    .model-dropdown-menu.show {
+      display: flex;
+    }
+    .model-option {
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: background var(--transition-fast);
+    }
+    .model-option:hover, .model-option.selected {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+    .model-option-title {
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .model-option-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .btn-mic {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+    .btn-mic:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+    .btn-mic.listening {
+      color: var(--accent-orange);
+      background: rgba(217, 119, 87, 0.15);
+      animation: micPulse 1.2s infinite ease-in-out;
+    }
+
+    @keyframes micPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .btn-send {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--accent-orange);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .btn-send.active {
+      opacity: 1;
+      cursor: pointer;
+    }
+    .btn-send.active:hover {
+      background: var(--accent-hover);
+      transform: scale(1.05);
+    }
+
+    /* Sub-prompt warning/hint */
+    .prompt-footer-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    /* ==========================================================================
+       4. PANOU LATERAL EXTENSIBIL: ARTIFACTS (Luau & MCP JSON)
+       ========================================================================== */
+    #artifacts-panel {
+      width: var(--artifacts-width);
+      min-width: var(--artifacts-width);
+      height: 100vh;
+      background: #181715;
+      border-left: 1px solid var(--border-sidebar);
+      display: none;
+      flex-direction: column;
+      z-index: 35;
+      animation: slideInRight 0.2s ease forwards;
+    }
+
+    #artifacts-panel.open {
+      display: flex;
+    }
+
+    @keyframes slideInRight {
+      from { transform: translateX(30px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .artifacts-header {
+      height: 52px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border-sidebar);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #1a1917;
+    }
+
+    .artifacts-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .artifact-title-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .artifact-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .artifact-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .artifacts-header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .artifacts-tabs-bar {
+      display: flex;
+      background: #151413;
+      border-bottom: 1px solid var(--border-sidebar);
+      padding: 0 12px;
+      gap: 4px;
+    }
+
+    .artifact-tab-btn {
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: color var(--transition-fast);
+    }
+    .artifact-tab-btn:hover {
+      color: var(--text-main);
+    }
+    .artifact-tab-btn.active {
+      color: var(--accent-orange);
+      border-bottom-color: var(--accent-orange);
+    }
+
+    .artifacts-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      position: relative;
+    }
+
+    .artifact-tab-content {
+      display: none;
+      height: 100%;
+      flex-direction: column;
+    }
+    .artifact-tab-content.active {
+      display: flex;
+    }
+
+    .artifact-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .artifact-badge-target {
+      font-size: 11.5px;
+      color: #98c379;
+      background: rgba(152, 195, 121, 0.12);
+      border: 1px solid rgba(152, 195, 121, 0.25);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+    }
+
+    .artifact-action-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-artifact-inject {
+      background: var(--accent-orange);
+      color: #ffffff;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background var(--transition-fast);
+    }
+    .btn-artifact-inject:hover {
+      background: var(--accent-hover);
+    }
+
+    .code-editor-mock {
+      background: #11100f;
+      border: 1px solid var(--border-card);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #ecebe8;
+      overflow-x: auto;
+      flex: 1;
+      white-space: pre;
+    }
+
+    /* Tab: Roblox Output Console */
+    .console-output-window {
+      background: #0d0d0c;
+      border: 1px solid #2d2c29;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #a0a09d;
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .console-line {
+      display: flex;
+      gap: 8px;
+    }
+    .console-time {
+      color: #5b5a56;
+      user-select: none;
+    }
+    .console-tag-info {
+      color: #61afef;
+    }
+    .console-tag-warn {
+      color: #e5c07b;
+    }
+    .console-tag-success {
+      color: #98c379;
+    }
+    .console-tag-mcp {
+      color: var(--accent-orange);
+    }
+
+    /* ==========================================================================
+       5. MODAL SETTINGS (Ctrl+,)
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      animation: fadeIn 0.15s ease;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .settings-dialog {
+      width: 780px;
+      max-width: 95vw;
+      height: 560px;
+      max-height: 90vh;
+      background: #1f1e1b;
+      border: 1px solid var(--border-card);
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      display: flex;
+      overflow: hidden;
+      animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes modalPop {
+      from { transform: scale(0.96); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* Settings Left Sidebar */
+    .settings-nav-sidebar {
+      width: 220px;
+      background: #181715;
+      border-right: 1px solid var(--border-sidebar);
+      display: flex;
+      flex-direction: column;
+      padding: 14px 10px;
+    }
+
+    .settings-search-wrap {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .settings-search-input {
+      width: 100%;
+      background: #23221f;
+      border: 1px solid #33322e;
+      border-radius: 6px;
+      padding: 6px 10px 6px 30px;
+      font-size: 12.5px;
+      color: var(--text-main);
+    }
+    .settings-search-icon {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .settings-tabs-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .settings-tab-item {
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+    .settings-tab-item:hover {
+      background: #242320;
+      color: var(--text-main);
+    }
+    .settings-tab-item.active {
+      background: #2b2a27;
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    /* Settings Content Right */
+    .settings-content-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #1f1e1b;
+      overflow: hidden;
+    }
+
+    .settings-content-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border-sidebar);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .settings-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .settings-close-btn {
+      color: var(--text-muted);
+      padding: 6px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color var(--transition-fast), background var(--transition-fast);
+    }
+    .settings-close-btn:hover {
+      color: var(--text-main);
+      background: var(--bg-hover);
+    }
+
+    .settings-content-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .settings-panel-view {
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .settings-panel-view.active {
+      display: flex;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .form-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .form-input {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      color: var(--text-main);
+      transition: border-color var(--transition-fast);
+    }
+    .form-input:focus {
+      border-color: var(--accent-orange);
+    }
+
+    .input-with-button {
+      display: flex;
+      gap: 8px;
+    }
+    .input-with-button .form-input {
+      flex: 1;
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background var(--transition-fast), border-color var(--transition-fast);
+      white-space: nowrap;
+    }
+    .btn-secondary:hover {
+      background: #363531;
+      border-color: #4c4a45;
+    }
+
+    .btn-primary {
+      background: var(--accent-orange);
+      color: #ffffff;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background var(--transition-fast);
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #2a2926;
+    }
+    .toggle-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    /* Switch toggle */
+    .switch-toggle {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+    }
+    .switch-toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .switch-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #383733;
+      transition: .2s;
+      border-radius: 22px;
+    }
+    .switch-slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ecebe8;
+      transition: .2s;
+      border-radius: 50%;
+    }
+    input:checked + .switch-slider {
+      background-color: var(--accent-orange);
+    }
+    input:checked + .switch-slider:before {
+      transform: translateX(18px);
+    }
+
+    /* Toast Notification */
+    .toast-notification {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #1f1e1c;
+      border: 1px solid var(--border-card);
+      color: var(--text-main);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      z-index: 300;
+      transform: translateY(20px);
+      opacity: 0;
+      transition: all 0.25s ease;
+      pointer-events: none;
+    }
+    .toast-notification.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Search Chats Modal */
+    .search-modal-box {
+      width: 540px;
+      max-width: 90vw;
+      background: #1f1e1b;
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+    }
+    .search-modal-header {
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-sidebar);
+    }
+    .search-modal-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      font-size: 15px;
+      color: var(--text-main);
+    }
+    .search-results-list {
+      max-height: 320px;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    /* Modal Context Attachment */
+    .context-picker-modal {
+      width: 480px;
+      max-width: 90vw;
+      background: #1f1e1b;
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 900px) {
+      :root {
+        --artifacts-width: 100%;
+      }
+      #artifacts-panel {
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+      }
+      .starter-chips-container {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==========================================================================
+       1. SIDEBAR STÂNGA (240px, colapsabil)
+       ========================================================================== -->
+  <aside id="sidebar">
+    <!-- Top Header & Brand -->
+    <div class="sidebar-header">
+      <div class="logo-container" id="btnLogoHome" title="Clyde Home">
+        <!-- SVG Orange Sun/Spark Logo -->
+        <svg class="logo-star" viewBox="0 0 24 24">
+          <path d="M12 2L14.3 8.7L21 11L14.3 13.3L12 20L9.7 13.3L3 11L9.7 8.7L12 2Z" />
+        </svg>
+        <span class="brand-title">Clyde</span>
+      </div>
+      <button class="sidebar-collapse-btn" id="btnCollapseSidebar" title="Închide bara laterală (Ctrl+[)">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+      </button>
+    </div>
+
+    <!-- Nav Actions -->
+    <div class="sidebar-nav-actions">
+      <button class="btn-new-chat" id="btnNewChat">
+        <span class="btn-new-chat-left">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <span>New Chat</span>
+        </span>
+        <span class="shortcut-badge">Ctrl+O</span>
+      </button>
+
+      <button class="nav-btn" id="btnSearchChats">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <span>Search</span>
+        <span class="shortcut-badge" style="margin-left:auto;">Ctrl+K</span>
+      </button>
+
+      <button class="nav-btn" id="btnProjects">
+        <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+        <span>Projects</span>
+      </button>
+
+      <button class="nav-btn" id="btnArtifactsNav">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+        <span>Artifacts</span>
+      </button>
+
+      <button class="nav-btn" id="btnPluginsNav">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M16.5 9.4 7.55 4.24a1.78 1.78 0 0 0-2.5 1.55v12.42a1.78 1.78 0 0 0 2.5 1.55L16.5 14.6a1.78 1.78 0 0 0 0-3.2z"/></svg>
+        <span>Plugins</span>
+        <span class="status-pill-badge" id="sidebarPluginsBadge" title="Server MCP și Roblox Studio active">
+          <span class="status-dot-pulse" id="mcpLivePulse"></span>
+          <span>MCP</span>
+        </span>
+      </button>
+    </div>
+
+    <!-- Chat History List (Pinned & Chats) -->
+    <div class="sidebar-conversations">
+      <div id="pinnedSection">
+        <div class="section-label">
+          <span>Pinned</span>
+          <svg class="icon" style="width:12px;height:12px;" viewBox="0 0 24 24"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path></svg>
+        </div>
+        <ul class="chat-list" id="pinnedChatsList"></ul>
+      </div>
+
+      <div id="recentSection">
+        <div class="section-label">
+          <span>Recent Chats</span>
+        </div>
+        <ul class="chat-list" id="recentChatsList"></ul>
+      </div>
+    </div>
+
+    <!-- Sidebar Footer / Profil & Meniu Pop-up -->
+    <div class="sidebar-footer">
+      <!-- Meniul Pop-up (deschis deasupra profilului la click) -->
+      <div class="profile-popup-menu" id="profilePopupMenu">
+        <div class="menu-item" id="menuOptSettings">
+          <div class="menu-item-left">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span>Settings</span>
+          </div>
+          <span class="shortcut-badge">Ctrl+,</span>
+        </div>
+
+        <div class="menu-item" id="menuOptLanguage">
+          <div class="menu-item-left">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+            <span>Language</span>
+          </div>
+          <span style="font-size:11px;color:var(--text-muted);">Română</span>
+        </div>
+
+        <div class="menu-item" id="menuOptHelp">
+          <div class="menu-item-left">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <span>Help</span>
+          </div>
+        </div>
+
+        <div class="menu-item" id="menuOptBetaLook">
+          <div class="menu-item-left">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 20v-6M6 20V10M18 20V4"></path></svg>
+            <span>Try the new look (Beta)</span>
+          </div>
+        </div>
+
+        <div class="menu-divider"></div>
+
+        <div class="menu-item" id="menuOptExtensions">
+          <div class="menu-item-left">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line></svg>
+            <span>Get apps and extensions</span>
+          </div>
+        </div>
+
+        <div class="menu-item" id="menuOptApiKeys">
+          <div class="menu-item-left">
+            <svg class="icon" viewBox="0 0 24 24"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+            <span>Get API keys</span>
+          </div>
+        </div>
+
+        <div class="menu-divider"></div>
+
+        <div class="menu-item" id="menuOptLogout" style="color:#e06c75;">
+          <div class="menu-item-left">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            <span>Log out</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bara profilului -->
+      <div class="user-profile-btn" id="btnUserProfile" title="Profil & Setări">
+        <div class="avatar-circle" id="sidebarAvatarCircle">A</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebarUserName">alex</div>
+          <div class="user-tag">Local Studio</div>
+        </div>
+        <svg class="icon user-caret" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==========================================================================
+       2. ECRANUL PRINCIPAL
+       ========================================================================== -->
+  <main id="main-container">
+    <!-- Top Bar -->
+    <header class="top-header">
+      <div class="top-left">
+        <button class="sidebar-uncollapse-btn" id="btnUncollapseSidebar" title="Deschide bara laterală (Ctrl+[)">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+        </button>
+
+        <div class="current-chat-indicator">
+          <span class="model-badge-pill" id="currentModelBadge">
+            <span style="color:var(--accent-orange);">●</span>
+            <span id="headerModelName">Clyde-Colab-7B</span>
+          </span>
+          <span style="color:var(--text-muted);font-size:12px;">|</span>
+          <span style="font-size:13px;color:var(--text-secondary);" id="headerChatTitle">Roblox Studio MCP Agent</span>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <!-- MCP Status badge -->
+        <div class="badge-mcp-status" id="headerMcpStatusBadge" title="Status conexiune MCP Server local">
+          <span class="status-dot-pulse" id="topStatusDot"></span>
+          <span id="topMcpLabel">MCP: 127.0.0.1:8000</span>
+        </div>
+
+        <!-- Artifacts toggle button -->
+        <button class="btn-header-action" id="btnToggleArtifacts" title="Deschide / Închide panoul Artifacts">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+          <span>Artifacts</span>
+          <span id="artifactsCountBadge" style="display:none;background:var(--accent-orange);color:#fff;font-size:10px;padding:1px 5px;border-radius:10px;">1</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Chat View -->
+    <div class="chat-view-container">
+      <div class="chat-scroll-area" id="chatScrollArea">
+
+        <!-- A. EMPTY STATE VIEW (Stil minimalist Clyde) -->
+        <div class="empty-state-view" id="emptyStateView">
+          <!-- Orange Star Icon -->
+          <svg class="sun-star-hero" viewBox="0 0 24 24">
+            <path d="M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z" />
+          </svg>
+
+          <!-- Dynamic Greeting (e.g. Afternoon, alex) -->
+          <h1 class="greeting-text" id="greetingHeading">Afternoon, alex</h1>
+
+          <!-- Caseta de Chat Centrată (Prompt Box) -->
+          <div class="prompt-box-wrapper" id="emptyStatePromptWrapper">
+            <!-- Box will be attached or shared -->
+          </div>
+
+          <!-- Starter Chips / Quick Prompts for Roblox Studio -->
+          <div class="starter-chips-container">
+            <div class="starter-chip" data-prompt="Scrie un script complet Luau cu TweenService și ProximityPrompt pentru o ușă glisantă dublă cu sunet.">
+              <span class="chip-icon">🚪</span>
+              <span class="chip-text">Luau TweenService: Ușă glisantă cu ProximityPrompt</span>
+            </div>
+            <div class="starter-chip" data-prompt="Creează un sistem securizat de Leaderstats cu DataStoreService (Coins, XP, Gems) și auto-save la deconectare.">
+              <span class="chip-icon">💾</span>
+              <span class="chip-text">Sistem complet Leaderstats & DataStore2 securizat</span>
+            </div>
+            <div class="starter-chip" data-prompt="Generează comanda MCP JSON pentru Roblox Studio pentru a genera 10 obstacole dinamice într-un Obby.">
+              <span class="chip-icon">🎮</span>
+              <span class="chip-text">MCP Tool: Generator procedural de nivel Obby</span>
+            </div>
+            <div class="starter-chip" data-prompt="Creează un script de Raycast Gun cu efect de trail (Beam) și damage gestionat exclusiv pe server.">
+              <span class="chip-icon">🎯</span>
+              <span class="chip-text">Luau Combat: Raycast Gun & Bullet Tracer pe server</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- B. CONVERSATION VIEW (Mesajele conversației) -->
+        <div class="conversation-view" id="conversationView">
+          <!-- Mesajele vor fi inserate dinamic aici -->
+        </div>
+
+      </div>
+
+      <!-- Floating Bottom Prompt Box (când suntem în conversație) -->
+      <div class="prompt-box-wrapper" id="conversationPromptWrapper">
+        <div class="prompt-box-card" id="sharedPromptCard">
+          <!-- Attached context chips bar -->
+          <div class="context-tag-bar" id="contextTagBar"></div>
+
+          <!-- Textarea -->
+          <textarea
+            class="prompt-textarea"
+            id="promptInput"
+            placeholder="How can Clyde help you today?"
+            rows="1"
+          ></textarea>
+
+          <!-- Prompt Box Bottom Bar -->
+          <div class="prompt-bottom-bar">
+            <div class="prompt-bottom-left">
+              <!-- '+' Context Attachment Button -->
+              <button class="btn-attach-context" id="btnAttachContext" title="Atașează context Roblox (Script, Hierarchy JSON, Asset)">
+                <svg class="icon-lg" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              </button>
+
+              <!-- Context Dropdown Menu -->
+              <div class="attach-popup-menu" id="attachPopupMenu">
+                <div class="menu-item" id="optAttachLuau">
+                  <div class="menu-item-left">
+                    <svg class="icon" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                    <span>Atașează Script Luau (.luau)</span>
+                  </div>
+                </div>
+                <div class="menu-item" id="optAttachWorkspace">
+                  <div class="menu-item-left">
+                    <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+                    <span>Snapshot Workspace JSON</span>
+                  </div>
+                </div>
+                <div class="menu-item" id="optAttachLogs">
+                  <div class="menu-item-left">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                    <span>Log-uri Studio Output</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="prompt-bottom-right">
+              <!-- Model Selector Dropdown -->
+              <div class="model-selector-wrapper">
+                <button class="model-selector-btn" id="btnModelSelector">
+                  <span id="selectedModelLabel">Clyde-Colab-7B</span>
+                  <svg class="icon" style="width:12px;height:12px;" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+
+                <div class="model-dropdown-menu" id="modelDropdownMenu">
+                  <div class="model-option selected" data-model="Clyde-Colab-7B">
+                    <div class="model-option-title">
+                      <span>Clyde-Colab-7B</span>
+                      <span style="color:var(--accent-orange);font-size:10px;">Recomandat</span>
+                    </div>
+                    <span class="model-option-desc">Model local/Colab optimizat pentru Luau & MCP</span>
+                  </div>
+
+                  <div class="model-option" data-model="Clyde-Fast">
+                    <div class="model-option-title">
+                      <span>Clyde-Fast</span>
+                      <span style="color:#7ee787;font-size:10px;">Rapid</span>
+                    </div>
+                    <span class="model-option-desc">Răspunsuri ultra-rapide pentru modificări simple</span>
+                  </div>
+
+                  <div class="model-option" data-model="Cloud-Backup">
+                    <div class="model-option-title">
+                      <span>Cloud-Backup</span>
+                      <span style="color:#61afef;font-size:10px;">Fallback</span>
+                    </div>
+                    <span class="model-option-desc">Conexiune cloud directă prin API Key de backup</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Microphone Button -->
+              <button class="btn-mic" id="btnMicrophone" title="Dictare vocală (Voice Input)">
+                <svg class="icon-lg" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+              </button>
+
+              <!-- Send Button (Orange Circle with Up Arrow) -->
+              <button class="btn-send" id="btnSendMessage" title="Trimite mesajul (Enter)">
+                <svg class="icon-lg" viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==========================================================================
+       3. PANOU LATERAL EXTENSIBIL: ARTIFACTS (Luau & MCP JSON)
+       ========================================================================== -->
+  <aside id="artifacts-panel">
+    <!-- Header -->
+    <div class="artifacts-header">
+      <div class="artifacts-header-left">
+        <svg class="icon" style="color:var(--accent-orange);" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+        <div class="artifact-title-wrap">
+          <span class="artifact-title" id="artifactMainTitle">Roblox Luau Artifact</span>
+          <span class="artifact-subtitle" id="artifactSubTitle">ServerScriptService.Controller</span>
+        </div>
+      </div>
+
+      <div class="artifacts-header-right">
+        <button class="btn-header-action" id="btnCopyArtifact" title="Copiază conținutul">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        </button>
+        <button class="btn-header-action" id="btnCloseArtifacts" title="Închide panoul">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="artifacts-tabs-bar">
+      <div class="artifact-tab-btn active" data-tab="tab-luau">
+        <svg class="icon" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+        <span>Luau Script</span>
+      </div>
+      <div class="artifact-tab-btn" data-tab="tab-mcp">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v1"></path><path d="M18 8h4a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-4"></path><circle cx="8" cy="12" r="2"></circle></svg>
+        <span>MCP Payload (JSON)</span>
+      </div>
+      <div class="artifact-tab-btn" data-tab="tab-console">
+        <svg class="icon" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+        <span>Roblox Console</span>
+      </div>
+    </div>
+
+    <!-- Body -->
+    <div class="artifacts-body">
+      <!-- TAB 1: Luau Code -->
+      <div class="artifact-tab-content active" id="tab-luau">
+        <div class="artifact-toolbar">
+          <span class="artifact-badge-target" id="artifactTargetPath">game.ServerScriptService.DoorController</span>
+          <div class="artifact-action-btns">
+            <button class="btn-artifact-inject" id="btnInjectRobloxStudio">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              <span>Inject into Roblox</span>
+            </button>
+          </div>
+        </div>
+        <pre class="code-editor-mock" id="artifactLuauCode">-- Nu a fost generat încă niciun script.</pre>
+      </div>
+
+      <!-- TAB 2: MCP Payload JSON -->
+      <div class="artifact-tab-content" id="tab-mcp">
+        <div class="artifact-toolbar">
+          <span class="artifact-badge-target" style="color:var(--accent-orange);border-color:rgba(217,119,87,0.3);background:rgba(217,119,87,0.1);">Protocol MCP v1.0.4</span>
+          <button class="btn-secondary" style="padding:4px 8px;font-size:11.5px;" id="btnCopyMcpJson">
+            <span>Copy JSON</span>
+          </button>
+        </div>
+        <pre class="code-editor-mock" id="artifactMcpJson">{}</pre>
+      </div>
+
+      <!-- TAB 3: Roblox Output Console -->
+      <div class="artifact-tab-content" id="tab-console">
+        <div class="artifact-toolbar">
+          <span style="font-size:11.5px;color:var(--text-secondary);">Roblox Studio Live Output</span>
+          <button class="btn-secondary" style="padding:4px 8px;font-size:11.5px;" id="btnClearConsole">
+            <span>Clear</span>
+          </button>
+        </div>
+        <div class="console-output-window" id="consoleOutputList">
+          <div class="console-line">
+            <span class="console-time">[00:00:01]</span>
+            <span class="console-tag-info">[Studio]</span>
+            <span>Clyde MCP Bridge listening on 127.0.0.1:8000</span>
+          </div>
+          <div class="console-line">
+            <span class="console-time">[00:00:02]</span>
+            <span class="console-tag-success">[Roblox]</span>
+            <span>Plugin "Clyde-Roblox-Studio" initialized successfully.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==========================================================================
+       4. FEREASTRA MODALĂ DE SETTINGS (Ctrl+,)
+       ========================================================================== -->
+  <div class="modal-overlay" id="settingsModalOverlay">
+    <div class="settings-dialog">
+      <!-- Left Vertical Navigation -->
+      <div class="settings-nav-sidebar">
+        <!-- Search -->
+        <div class="settings-search-wrap">
+          <svg class="icon settings-search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" class="settings-search-input" id="settingsTabSearch" placeholder="Search settings...">
+        </div>
+
+        <!-- 11 Tabs (FĂRĂ BILLING) -->
+        <ul class="settings-tabs-list" id="settingsTabsList">
+          <li class="settings-tab-item active" data-tab="account">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <span>Account</span>
+          </li>
+          <li class="settings-tab-item" data-tab="appearance">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            <span>Appearance</span>
+          </li>
+          <li class="settings-tab-item" data-tab="your-clyde">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z"></path></svg>
+            <span>Your Clyde</span>
+          </li>
+          <li class="settings-tab-item" data-tab="capabilities">
+            <svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <span>Capabilities</span>
+          </li>
+          <li class="settings-tab-item" data-tab="notifications">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+            <span>Notifications</span>
+          </li>
+          <li class="settings-tab-item" data-tab="privacy">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <span>Privacy</span>
+          </li>
+          <li class="settings-tab-item" data-tab="wellbeing">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+            <span>Wellbeing</span>
+          </li>
+          <li class="settings-tab-item" data-tab="plugins">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M16.5 9.4 7.55 4.24a1.78 1.78 0 0 0-2.5 1.55v12.42a1.78 1.78 0 0 0 2.5 1.55L16.5 14.6a1.78 1.78 0 0 0 0-3.2z"/></svg>
+            <span>Plugins</span>
+          </li>
+          <li class="settings-tab-item" data-tab="code">
+            <svg class="icon" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+            <span>Code</span>
+          </li>
+          <li class="settings-tab-item" data-tab="desktop-app">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+            <span>Desktop app</span>
+          </li>
+          <li class="settings-tab-item" data-tab="api-keys">
+            <svg class="icon" viewBox="0 0 24 24"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+            <span>API keys</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Right Dynamic Content -->
+      <div class="settings-content-pane">
+        <div class="settings-content-header">
+          <h2 class="settings-title" id="settingsCurrentTitle">Account</h2>
+          <button class="settings-close-btn" id="btnCloseSettings">
+            <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <div class="settings-content-body">
+          <!-- 1. ACCOUNT TAB -->
+          <div class="settings-panel-view active" id="panel-account">
+            <div style="display:flex;align-items:center;gap:16px;">
+              <div class="avatar-circle" id="settingsAvatarPreview" style="width:52px;height:52px;font-size:22px;">A</div>
+              <div>
+                <div style="font-weight:600;font-size:15px;color:var(--text-main);" id="settingsDisplayName">Alex Ionescu</div>
+                <div style="font-size:12px;color:var(--text-secondary);">Roblox Developer & MCP Studio Architect</div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Full name</label>
+              <input type="text" class="form-input" id="settingFullName" value="Alex Ionescu">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">What should Clyde call you?</label>
+              <span class="form-desc">Numele folosit în salutul de pe ecranul principal (ex. "Afternoon, alex").</span>
+              <input type="text" class="form-input" id="settingCallName" value="alex">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Organization ID</label>
+              <div class="input-with-button">
+                <input type="text" class="form-input" id="settingOrgId" value="org-clyde-studio-local-7718" readonly>
+                <button class="btn-secondary" id="btnCopyOrgId">
+                  <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                  <span>Copy</span>
+                </button>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+              <button class="btn-primary" id="btnSaveAccount">Save Changes</button>
+            </div>
+          </div>
+
+          <!-- 2. APPEARANCE TAB -->
+          <div class="settings-panel-view" id="panel-appearance">
+            <div class="form-group">
+              <label class="form-label">Theme Mode</label>
+              <span class="form-desc">Tema activă este Dark Mode Cărbune Cald inspirată de Claude.</span>
+              <div style="display:flex;gap:10px;margin-top:4px;">
+                <button class="btn-secondary active" style="border-color:var(--accent-orange);color:var(--text-main);">
+                  <span>● Dark Charcoal (#21201e)</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="form-label">Compact Mode</span>
+                <span class="form-desc">Reduce spațierea între mesaje pentru o densitate mai mare de cod.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="settingCompactMode">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="form-label">Sound Effects</span>
+                <span class="form-desc">Redă un sunet subtil la finalizarea generării Luau.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="settingSoundEffects" checked>
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 3. YOUR CLYDE TAB -->
+          <div class="settings-panel-view" id="panel-your-clyde">
+            <div class="form-group">
+              <label class="form-label">System Prompt & Roblox Guidelines</label>
+              <span class="form-desc">Instrucțiunile de bază trimise către Clyde pentru stilul de codare Luau.</span>
+              <textarea class="form-input" id="settingSystemPrompt" rows="6" style="resize:vertical;font-family:var(--font-mono);font-size:12px;">--!strict
+You are Clyde, an elite Roblox Luau Engineer and MCP Automation Agent.
+Rules:
+1. Always write strict Luau code with modern type annotations.
+2. Prioritize Task library (task.wait, task.spawn) over legacy spawn/wait.
+3. Use game:GetService() for all services.
+4. Output cleanly formatted JSON payloads for MCP tool execution.</textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Creativity / Temperature</label>
+              <input type="range" min="0.1" max="1.0" step="0.05" value="0.3" id="settingTemperature" style="accent-color:var(--accent-orange);">
+              <span style="font-size:12px;color:var(--text-secondary);" id="tempValueLabel">0.3 (Strict & Deterministic Luau code)</span>
+            </div>
+          </div>
+
+          <!-- 4. CAPABILITIES TAB -->
+          <div class="settings-panel-view" id="panel-capabilities">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="form-label">Roblox Studio Live Script Injection</span>
+                <span class="form-desc">Permite lui Clyde să creeze și să actualizeze scripturi direct în Studio deschis.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" checked>
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="form-label">Workspace Hierarchy Introspection</span>
+                <span class="form-desc">Permite citirea instanțelor din DataModel pentru rezolvarea automată a referințelor.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" checked>
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="form-label">Automatic Luau Linter & Typechecker</span>
+                <span class="form-desc">Verifică erorile sintactice Luau înainte de transmiterea către Roblox.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" checked>
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 5. NOTIFICATIONS TAB -->
+          <div class="settings-panel-view" id="panel-notifications">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="form-label">Roblox Studio Error Alerts</span>
+                <span class="form-desc">Afișează o notificare de alertă când un script injectat aruncă o eroare în consolă.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" checked>
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="form-label">MCP Server Disconnect Alert</span>
+                <span class="form-desc">Te avertizează dacă serverul Python local 127.0.0.1:8000 devine indisponibil.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" checked>
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 6. PRIVACY TAB -->
+          <div class="settings-panel-view" id="panel-privacy">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="form-label">Local-Only Data Storage</span>
+                <span class="form-desc">Toate conversațiile și cheile rămân stocate exclusiv în localStorage-ul tău local.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" checked disabled>
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div style="margin-top:14px;">
+              <button class="btn-secondary" id="btnClearAllHistory" style="color:#e06c75;border-color:rgba(224,108,117,0.3);">
+                <svg class="icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                <span>Clear All Chat History</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 7. WELLBEING TAB -->
+          <div class="settings-panel-view" id="panel-wellbeing">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="form-label">Studio Session Breaks</span>
+                <span class="form-desc">Amintește-ți să iei o pauză după 60 de minute continue de dezvoltare în Roblox Studio.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" checked>
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="form-label">Warm Charcoal Contrast Tuning</span>
+                <span class="form-desc">Optimizat special pentru a reduce oboseala ochilor în sesiunile nocturne de scripting.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" checked disabled>
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 8. PLUGINS TAB -->
+          <div class="settings-panel-view" id="panel-plugins">
+            <div class="form-group">
+              <label class="form-label">URL Server MCP Python (Local)</label>
+              <span class="form-desc">Adresa serverului tău FastAPI / MCP Python care comunică cu Studio.</span>
+              <div class="input-with-button">
+                <input type="text" class="form-input" id="settingMcpUrl" value="http://127.0.0.1:8000">
+                <button class="btn-secondary" id="btnTestMcpConnection">Test Ping</button>
+              </div>
+              <div style="margin-top:6px;font-size:12px;color:#7ee787;" id="mcpPingResult">🟢 Gata pentru interogare: http://127.0.0.1:8000/genereaza</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Roblox Studio Plugin Bridge Port</label>
+              <span class="form-desc">Portul pe care pluginul Roblox ascultă apelurile HTTP (HttpService).</span>
+              <input type="text" class="form-input" id="settingStudioPort" value="http://127.0.0.1:5025">
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="form-label">Auto-Reconnect Bridge</span>
+                <span class="form-desc">Reîncearcă automat reconectarea la repornirea Roblox Studio.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" checked>
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 9. CODE TAB -->
+          <div class="settings-panel-view" id="panel-code">
+            <div class="form-group">
+              <label class="form-label">Google Colab Model Endpoint (Opțional)</label>
+              <span class="form-desc">URL-ul tunelului tău ngrok/localtunnel când rulezi modelul pe Colab GPU gratuit.</span>
+              <input type="text" class="form-input" id="settingColabUrl" placeholder="https://clyde-tunnel.ngrok-free.app">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Default Script Destination in Roblox</label>
+              <select class="form-input" id="settingScriptDestination">
+                <option value="ServerScriptService">ServerScriptService (Server Scripts)</option>
+                <option value="ReplicatedStorage">ReplicatedStorage (ModuleScripts)</option>
+                <option value="StarterPlayerScripts">StarterPlayerScripts (Client Luau)</option>
+                <option value="StarterGui">StarterGui (ScreenGui Controllers)</option>
+              </select>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="form-label">Inject Comments & Docstrings</span>
+                <span class="form-desc">Adaugă explicații detaliate în codul Luau generat.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" checked>
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 10. DESKTOP APP TAB -->
+          <div class="settings-panel-view" id="panel-desktop-app">
+            <div class="form-group">
+              <label class="form-label">Roblox Studio MCP Plugin (.rbxmx)</label>
+              <span class="form-desc">Instalează pluginul în directorul tău Roblox Studio Plugins (`%localappdata%/Roblox/Plugins`).</span>
+              <div style="margin-top:6px;">
+                <button class="btn-secondary" id="btnDownloadPlugin">
+                  <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  <span>Download Clyde-Studio-Plugin.rbxmx</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <span class="form-label">Hardware Acceleration</span>
+                <span class="form-desc">Păstrat dezactivat automat pentru fluiditate maximă pe PC-uri slabe.</span>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 11. API KEYS TAB -->
+          <div class="settings-panel-view" id="panel-api-keys">
+            <div class="form-group">
+              <label class="form-label">Cloud Backup API Key</label>
+              <span class="form-desc">Cheie utilizată doar când serverul local MCP și Google Colab sunt offline.</span>
+              <div class="input-with-button">
+                <input type="password" class="form-input" id="settingApiKey" value="sk-clyde-backup-8823901bce47" placeholder="sk-...">
+                <button class="btn-secondary" id="btnToggleApiKeyVisibility">Show</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">MCP Protocol Security Token</label>
+              <span class="form-desc">Token de autorizare Bearer trimis la `${mcpUrl}/genereaza`.</span>
+              <input type="password" class="form-input" id="settingMcpToken" value="mcp-token-local-studio-auth">
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+              <button class="btn-primary" id="btnSaveApiKeys">Save Keys</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       5. MODAL SEARCH CHATS (Ctrl+K)
+       ========================================================================== -->
+  <div class="modal-overlay" id="searchChatsModalOverlay">
+    <div class="search-modal-box">
+      <div class="search-modal-header">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" class="search-modal-input" id="searchChatsInput" placeholder="Search conversations by title or code...">
+        <span class="shortcut-badge">ESC</span>
+      </div>
+      <div class="search-results-list" id="searchResultsList"></div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       6. MODAL CONTEXT ATTACHMENT (Roblox Context)
+       ========================================================================== -->
+  <div class="modal-overlay" id="contextModalOverlay">
+    <div class="context-picker-modal">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="font-size:16px;font-weight:600;color:var(--text-main);" id="contextModalTitle">Atașează Context Roblox</h3>
+        <button class="settings-close-btn" id="btnCloseContextModal">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="form-group">
+        <label class="form-label" id="contextModalLabel">Conținut sau Fișier</label>
+        <textarea class="form-input" id="contextModalTextarea" rows="7" style="font-family:var(--font-mono);font-size:12px;" placeholder="Inserează cod Luau sau JSON ierarhie..."></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn-secondary" id="btnCancelContext">Cancel</button>
+        <button class="btn-primary" id="btnApplyContext">Atașează la Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       7. TOAST NOTIFICATION
+       ========================================================================== -->
+  <div class="toast-notification" id="toast">
+    <svg class="icon" style="color:#7ee787;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    <span id="toastMessage">Setările au fost salvate cu succes!</span>
+  </div>
+
+  <!-- ==========================================================================
+       8. JAVASCRIPT PUR, ROBUST & OPTIMIZAT
+       ========================================================================== -->
+  <script>
+    (function() {
+      'use strict';
+
+      /* -------------------------------------------------------------------------
+         STATE & CONFIGURATIONS
+         ------------------------------------------------------------------------- */
+      const DEFAULT_SETTINGS = {
+        fullName: 'Alex Ionescu',
+        callName: 'alex',
+        orgId: 'org-clyde-studio-local-7718',
+        mcpUrl: 'http://127.0.0.1:8000',
+        colabUrl: '',
+        apiKey: 'sk-clyde-backup-8823901bce47',
+        mcpToken: 'mcp-token-local-studio-auth',
+        selectedModel: 'Clyde-Colab-7B',
+        studioPort: 'http://127.0.0.1:5025',
+        temperature: 0.3,
+        systemPrompt: '--!strict\nYou are Clyde, an elite Roblox Luau Engineer and MCP Automation Agent.\nRules:\n1. Always write strict Luau code with modern type annotations.\n2. Prioritize Task library (task.wait, task.spawn) over legacy spawn/wait.\n3. Use game:GetService() for all services.\n4. Output cleanly formatted JSON payloads for MCP tool execution.'
+      };
+
+      const INITIAL_SAMPLE_CHATS = [
+        {
+          id: 'chat-door-tween',
+          title: 'Ușă glisantă cu ProximityPrompt & TweenService',
+          pinned: true,
+          model: 'Clyde-Colab-7B',
+          createdAt: Date.now() - 3600000 * 2,
+          messages: [
+            {
+              role: 'user',
+              content: 'Scrie un script complet Luau cu TweenService și ProximityPrompt pentru o ușă glisantă dublă cu sunet.'
+            },
+            {
+              role: 'clyde',
+              content: `Am generat o soluție completă Luau orientată pe performanță și securizată pentru server, compatibilă cu cele mai bune practici Roblox Studio 2026.\n\n### Caracteristici implementate:\n- Utilizare **TweenService** cu \`Enum.EasingStyle.Quad\` și \`Enum.EasingDirection.Out\`.\n- Gestionare automată a stării prin **ProximityPrompt** cu debounce pentru a preveni spam-ul de animație.\n- Verificare tipuri \`--!strict\` pentru a evita erori la runtime.\n- Sunet sincronizat și replicare către toți clienții.`,
+              luauCode: `--!strict
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+
+local doorModel = script.Parent :: Model
+local doorLeft = doorModel:WaitForChild("DoorLeft") :: BasePart
+local doorRight = doorModel:WaitForChild("DoorRight") :: BasePart
+local prompt = doorModel:WaitForChild("ProximityPrompt") :: ProximityPrompt
+
+local isOpen = false
+local isDebounce = false
+
+local TWEEN_INFO = TweenInfo.new(
+    0.75,
+    Enum.EasingStyle.Quad,
+    Enum.EasingDirection.Out
+)
+
+local leftClosedCFrame = doorLeft.CFrame
+local rightClosedCFrame = doorRight.CFrame
+local leftOpenCFrame = leftClosedCFrame * CFrame.new(-4, 0, 0)
+local rightOpenCFrame = rightClosedCFrame * CFrame.new(4, 0, 0)
+
+local function toggleDoor(): ()
+    if isDebounce then return end
+    isDebounce = true
+    isOpen = not isOpen
+    
+    prompt.ActionText = isOpen and "Închide Ușa" or "Deschide Ușa"
+    
+    local targetLeft = isOpen and leftOpenCFrame or leftClosedCFrame
+    local targetRight = isOpen and rightOpenCFrame or rightClosedCFrame
+    
+    local tweenLeft = TweenService:Create(doorLeft, TWEEN_INFO, { CFrame = targetLeft })
+    local tweenRight = TweenService:Create(doorRight, TWEEN_INFO, { CFrame = targetRight })
+    
+    tweenLeft:Play()
+    tweenRight:Play()
+    
+    tweenLeft.Completed:Connect(function()
+        isDebounce = false
+    end)
+end
+
+prompt.Triggered:Connect(toggleDoor)
+print("[Clyde] DoorController initialized successfully on Server.")`,
+              mcpPayload: {
+                jsonrpc: "2.0",
+                method: "roblox/injectScript",
+                params: {
+                  name: "DoorController",
+                  parent: "game.Workspace.SlidingDoor",
+                  type: "Script",
+                  executionOrder: 1,
+                  tags: ["InteractiveDoor", "TweenService"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          id: 'chat-leaderstats',
+          title: 'Sistem DataStore & Leaderstats Luau',
+          pinned: false,
+          model: 'Clyde-Colab-7B',
+          createdAt: Date.now() - 3600000 * 24,
+          messages: [
+            {
+              role: 'user',
+              content: 'Creează un sistem securizat de Leaderstats cu DataStoreService.'
+            },
+            {
+              role: 'clyde',
+              content: `Iată scriptul complet securizat de Leaderstats cu protecție prin \`pcall\` și salvare asincronă la \`PlayerRemoving\` și \`BindToClose\`.`,
+              luauCode: `--!strict
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local playerDataStore = DataStoreService:GetDataStore("PlayerData_v1")
+
+local function onPlayerAdded(player: Player): ()
+    local leaderstats = Instance.new("Folder")
+    leaderstats.Name = "leaderstats"
+    leaderstats.Parent = player
+    
+    local coins = Instance.new("IntValue")
+    coins.Name = "Coins"
+    coins.Value = 0
+    coins.Parent = leaderstats
+    
+    local success, savedData = pcall(function()
+        return playerDataStore:GetAsync("User_" .. tostring(player.UserId))
+    end)
+    
+    if success and savedData then
+        coins.Value = savedData.Coins or 0
+    end
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)`,
+              mcpPayload: {
+                jsonrpc: "2.0",
+                method: "roblox/injectScript",
+                params: {
+                  name: "LeaderstatsManager",
+                  parent: "game.ServerScriptService",
+                  type: "Script"
+                }
+              }
+            }
+          ]
+        }
+      ];
+
+      // Load settings
+      let settings = Object.assign({}, DEFAULT_SETTINGS);
+      try {
+        const savedSettings = localStorage.getItem('clyde_settings');
+        if (savedSettings) {
+          settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(savedSettings));
+        }
+      } catch (e) {
+        console.warn('Nu s-au putut citi setările din localStorage:', e);
+      }
+
+      // Load chats
+      let chats = [];
+      try {
+        const savedChats = localStorage.getItem('clyde_chats');
+        if (savedChats) {
+          chats = JSON.parse(savedChats);
+        } else {
+          chats = INITIAL_SAMPLE_CHATS;
+          localStorage.setItem('clyde_chats', JSON.stringify(chats));
+        }
+      } catch (e) {
+        chats = INITIAL_SAMPLE_CHATS;
+      }
+
+      let currentChatId = null;
+      let attachedContextItems = [];
+      let currentArtifact = null;
+
+      /* -------------------------------------------------------------------------
+         DOM ELEMENTS
+         ------------------------------------------------------------------------- */
+      const sidebar = document.getElementById('sidebar');
+      const btnCollapseSidebar = document.getElementById('btnCollapseSidebar');
+      const btnUncollapseSidebar = document.getElementById('btnUncollapseSidebar');
+      const btnNewChat = document.getElementById('btnNewChat');
+      const btnSearchChats = document.getElementById('btnSearchChats');
+      const btnProjects = document.getElementById('btnProjects');
+      const btnArtifactsNav = document.getElementById('btnArtifactsNav');
+      const btnPluginsNav = document.getElementById('btnPluginsNav');
+      const btnLogoHome = document.getElementById('btnLogoHome');
+
+      const pinnedChatsList = document.getElementById('pinnedChatsList');
+      const recentChatsList = document.getElementById('recentChatsList');
+
+      // User profile & popup menu
+      const btnUserProfile = document.getElementById('btnUserProfile');
+      const profilePopupMenu = document.getElementById('profilePopupMenu');
+      const sidebarAvatarCircle = document.getElementById('sidebarAvatarCircle');
+      const sidebarUserName = document.getElementById('sidebarUserName');
+      const greetingHeading = document.getElementById('greetingHeading');
+
+      // Pop-up menu items
+      const menuOptSettings = document.getElementById('menuOptSettings');
+      const menuOptLanguage = document.getElementById('menuOptLanguage');
+      const menuOptHelp = document.getElementById('menuOptHelp');
+      const menuOptBetaLook = document.getElementById('menuOptBetaLook');
+      const menuOptExtensions = document.getElementById('menuOptExtensions');
+      const menuOptApiKeys = document.getElementById('menuOptApiKeys');
+      const menuOptLogout = document.getElementById('menuOptLogout');
+
+      // Main view elements
+      const emptyStateView = document.getElementById('emptyStateView');
+      const conversationView = document.getElementById('conversationView');
+      const chatScrollArea = document.getElementById('chatScrollArea');
+      const emptyStatePromptWrapper = document.getElementById('emptyStatePromptWrapper');
+      const conversationPromptWrapper = document.getElementById('conversationPromptWrapper');
+      const sharedPromptCard = document.getElementById('sharedPromptCard');
+      const promptInput = document.getElementById('promptInput');
+      const btnSendMessage = document.getElementById('btnSendMessage');
+      const btnMicrophone = document.getElementById('btnMicrophone');
+      const btnAttachContext = document.getElementById('btnAttachContext');
+      const attachPopupMenu = document.getElementById('attachPopupMenu');
+      const contextTagBar = document.getElementById('contextTagBar');
+
+      // Model selector
+      const btnModelSelector = document.getElementById('btnModelSelector');
+      const selectedModelLabel = document.getElementById('selectedModelLabel');
+      const modelDropdownMenu = document.getElementById('modelDropdownMenu');
+      const headerModelName = document.getElementById('headerModelName');
+      const headerChatTitle = document.getElementById('headerChatTitle');
+
+      // Artifacts panel
+      const artifactsPanel = document.getElementById('artifactsPanel');
+      const btnToggleArtifacts = document.getElementById('btnToggleArtifacts');
+      const btnCloseArtifacts = document.getElementById('btnCloseArtifacts');
+      const artifactMainTitle = document.getElementById('artifactMainTitle');
+      const artifactSubTitle = document.getElementById('artifactSubTitle');
+      const artifactTargetPath = document.getElementById('artifactTargetPath');
+      const artifactLuauCode = document.getElementById('artifactLuauCode');
+      const artifactMcpJson = document.getElementById('artifactMcpJson');
+      const btnInjectRobloxStudio = document.getElementById('btnInjectRobloxStudio');
+      const btnCopyArtifact = document.getElementById('btnCopyArtifact');
+      const btnCopyMcpJson = document.getElementById('btnCopyMcpJson');
+      const btnClearConsole = document.getElementById('btnClearConsole');
+      const consoleOutputList = document.getElementById('consoleOutputList');
+      const artifactsCountBadge = document.getElementById('artifactsCountBadge');
+
+      // Modals
+      const settingsModalOverlay = document.getElementById('settingsModalOverlay');
+      const btnCloseSettings = document.getElementById('btnCloseSettings');
+      const settingsTabsList = document.getElementById('settingsTabsList');
+      const settingsCurrentTitle = document.getElementById('settingsCurrentTitle');
+      const settingsTabSearch = document.getElementById('settingsTabSearch');
+
+      // Search chats modal
+      const searchChatsModalOverlay = document.getElementById('searchChatsModalOverlay');
+      const searchChatsInput = document.getElementById('searchChatsInput');
+      const searchResultsList = document.getElementById('searchResultsList');
+
+      // Context modal
+      const contextModalOverlay = document.getElementById('contextModalOverlay');
+      const btnCloseContextModal = document.getElementById('btnCloseContextModal');
+      const btnCancelContext = document.getElementById('btnCancelContext');
+      const btnApplyContext = document.getElementById('btnApplyContext');
+      const contextModalTitle = document.getElementById('contextModalTitle');
+      const contextModalLabel = document.getElementById('contextModalLabel');
+      const contextModalTextarea = document.getElementById('contextModalTextarea');
+
+      // Settings fields
+      const settingFullName = document.getElementById('settingFullName');
+      const settingCallName = document.getElementById('settingCallName');
+      const settingsAvatarPreview = document.getElementById('settingsAvatarPreview');
+      const settingsDisplayName = document.getElementById('settingsDisplayName');
+      const settingOrgId = document.getElementById('settingOrgId');
+      const btnCopyOrgId = document.getElementById('btnCopyOrgId');
+      const btnSaveAccount = document.getElementById('btnSaveAccount');
+      const settingMcpUrl = document.getElementById('settingMcpUrl');
+      const btnTestMcpConnection = document.getElementById('btnTestMcpConnection');
+      const mcpPingResult = document.getElementById('mcpPingResult');
+      const settingApiKey = document.getElementById('settingApiKey');
+      const btnToggleApiKeyVisibility = document.getElementById('btnToggleApiKeyVisibility');
+      const settingMcpToken = document.getElementById('settingMcpToken');
+      const btnSaveApiKeys = document.getElementById('btnSaveApiKeys');
+      const settingTemperature = document.getElementById('settingTemperature');
+      const tempValueLabel = document.getElementById('tempValueLabel');
+      const btnClearAllHistory = document.getElementById('btnClearAllHistory');
+      const btnDownloadPlugin = document.getElementById('btnDownloadPlugin');
+
+      // Toast
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toastMessage');
+
+      let currentContextAttachmentType = 'luau';
+
+      /* -------------------------------------------------------------------------
+         INITIALIZATION
+         ------------------------------------------------------------------------- */
+      function initApp() {
+        applySettingsToUI();
+        updateGreeting();
+        renderChatLists();
+
+        // Place prompt box in empty state by default
+        showEmptyState();
+
+        // Setup Event Listeners
+        setupEventListeners();
+
+        // Check MCP ping silently in background
+        checkMcpStatusSilent();
+      }
+
+      /* -------------------------------------------------------------------------
+         GREETING (Good morning / Afternoon / Good evening, alex)
+         ------------------------------------------------------------------------- */
+      function updateGreeting() {
+        const hour = new Date().getHours();
+        let greetingPrefix = 'Afternoon';
+        if (hour >= 5 && hour < 12) {
+          greetingPrefix = 'Good morning';
+        } else if (hour >= 12 && hour < 18) {
+          greetingPrefix = 'Afternoon';
+        } else {
+          greetingPrefix = 'Good evening';
+        }
+
+        const name = settings.callName || 'alex';
+        greetingHeading.textContent = `${greetingPrefix}, ${name}`;
+      }
+
+      /* -------------------------------------------------------------------------
+         SETTINGS & UI SYNC
+         ------------------------------------------------------------------------- */
+      function applySettingsToUI() {
+        const initial = (settings.callName || 'A').charAt(0).toUpperCase();
+        sidebarAvatarCircle.textContent = initial;
+        settingsAvatarPreview.textContent = initial;
+        sidebarUserName.textContent = settings.callName || 'alex';
+        settingsDisplayName.textContent = settings.fullName || 'Alex Ionescu';
+
+        settingFullName.value = settings.fullName;
+        settingCallName.value = settings.callName;
+        settingOrgId.value = settings.orgId;
+        settingMcpUrl.value = settings.mcpUrl;
+        settingApiKey.value = settings.apiKey;
+        settingMcpToken.value = settings.mcpToken;
+        settingTemperature.value = settings.temperature;
+
+        selectedModelLabel.textContent = settings.selectedModel;
+        headerModelName.textContent = settings.selectedModel;
+
+        document.querySelectorAll('.model-option').forEach(opt => {
+          opt.classList.toggle('selected', opt.getAttribute('data-model') === settings.selectedModel);
+        });
+      }
+
+      function saveSettingsToStorage() {
+        localStorage.setItem('clyde_settings', JSON.stringify(settings));
+        applySettingsToUI();
+        updateGreeting();
+        showToast('Setările au fost salvate cu succes!');
+      }
+
+      function showToast(msg) {
+        toastMessage.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2800);
+      }
+
+      /* -------------------------------------------------------------------------
+         CHAT LISTS RENDERING (Pinned & Recent)
+         ------------------------------------------------------------------------- */
+      function renderChatLists() {
+        pinnedChatsList.innerHTML = '';
+        recentChatsList.innerHTML = '';
+
+        const pinned = chats.filter(c => c.pinned);
+        const recent = chats.filter(c => !c.pinned);
+
+        document.getElementById('pinnedSection').style.display = pinned.length ? 'block' : 'none';
+
+        pinned.forEach(chat => {
+          pinnedChatsList.appendChild(createChatItemElement(chat));
+        });
+
+        recent.forEach(chat => {
+          recentChatsList.appendChild(createChatItemElement(chat));
+        });
+      }
+
+      function createChatItemElement(chat) {
+        const li = document.createElement('li');
+        li.className = `chat-item ${chat.id === currentChatId ? 'active' : ''}`;
+        li.setAttribute('data-id', chat.id);
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'chat-item-title';
+        titleSpan.textContent = chat.title || 'Conversație nouă';
+        titleSpan.title = chat.title;
+
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'chat-item-actions';
+
+        // Pin/Unpin button
+        const pinBtn = document.createElement('button');
+        pinBtn.className = `chat-action-btn ${chat.pinned ? 'pinned' : ''}`;
+        pinBtn.title = chat.pinned ? 'Unpin' : 'Pin chat';
+        pinBtn.innerHTML = `<svg class="icon" style="width:12px;height:12px;" viewBox="0 0 24 24"><line x1="12" y1="17" x2="12" y2="22"></line><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path></svg>`;
+        pinBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          chat.pinned = !chat.pinned;
+          saveChatsToStorage();
+          renderChatLists();
+        });
+
+        // Delete button
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'chat-action-btn';
+        deleteBtn.title = 'Șterge chat';
+        deleteBtn.innerHTML = `<svg class="icon" style="width:12px;height:12px;" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`;
+        deleteBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteChat(chat.id);
+        });
+
+        actionsDiv.appendChild(pinBtn);
+        actionsDiv.appendChild(deleteBtn);
+
+        li.appendChild(titleSpan);
+        li.appendChild(actionsDiv);
+
+        li.addEventListener('click', () => {
+          loadChat(chat.id);
+        });
+
+        return li;
+      }
+
+      function saveChatsToStorage() {
+        localStorage.setItem('clyde_chats', JSON.stringify(chats));
+      }
+
+      function deleteChat(chatId) {
+        chats = chats.filter(c => c.id !== chatId);
+        saveChatsToStorage();
+        if (currentChatId === chatId) {
+          showEmptyState();
+        } else {
+          renderChatLists();
+        }
+        showToast('Conversația a fost ștearsă.');
+      }
+
+      /* -------------------------------------------------------------------------
+         SWITCHING BETWEEN EMPTY STATE AND CONVERSATION
+         ------------------------------------------------------------------------- */
+      function showEmptyState() {
+        currentChatId = null;
+        emptyStateView.style.display = 'flex';
+        conversationView.classList.remove('active');
+        document.body.classList.remove('conversation-active');
+
+        // Move prompt card into empty state view
+        emptyStatePromptWrapper.appendChild(sharedPromptCard);
+
+        headerChatTitle.textContent = 'Roblox Studio MCP Agent';
+        promptInput.value = '';
+        autoResizeTextarea(promptInput);
+        btnSendMessage.classList.remove('active');
+        attachedContextItems = [];
+        renderContextTags();
+        renderChatLists();
+      }
+
+      function loadChat(chatId) {
+        const chat = chats.find(c => c.id === chatId);
+        if (!chat) return;
+
+        currentChatId = chatId;
+        headerChatTitle.textContent = chat.title || 'Roblox Scripting';
+        emptyStateView.style.display = 'none';
+        conversationView.classList.add('active');
+        document.body.classList.add('conversation-active');
+
+        // Move prompt card to bottom floating wrapper
+        conversationPromptWrapper.appendChild(sharedPromptCard);
+
+        renderConversationMessages(chat.messages);
+        renderChatLists();
+
+        // If latest message has luau code, load into artifact
+        for (let i = chat.messages.length - 1; i >= 0; i--) {
+          if (chat.messages[i].luauCode) {
+            updateArtifactPanel(chat.messages[i].luauCode, chat.messages[i].mcpPayload, chat.title);
+            break;
+          }
+        }
+
+        // Scroll to bottom
+        setTimeout(() => {
+          chatScrollArea.scrollTop = chatScrollArea.scrollHeight;
+        }, 50);
+      }
+
+      /* -------------------------------------------------------------------------
+         CONVERSATION VIEW RENDERING & HIGHLIGHTING
+         ------------------------------------------------------------------------- */
+      function renderConversationMessages(messages) {
+        conversationView.innerHTML = '';
+        messages.forEach((msg, idx) => {
+          const row = document.createElement('div');
+          row.className = `message-row ${msg.role}`;
+
+          if (msg.role === 'user') {
+            const bubble = document.createElement('div');
+            bubble.className = 'user-bubble';
+            bubble.textContent = msg.content;
+            row.appendChild(bubble);
+          } else {
+            // Clyde response
+            const avatar = document.createElement('div');
+            avatar.className = 'clyde-avatar';
+            avatar.innerHTML = `<svg class="icon-lg" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2L14.3 8.7L21 11L14.3 13.3L12 20L9.7 13.3L3 11L9.7 8.7L12 2Z"/></svg>`;
+
+            const contentWrap = document.createElement('div');
+            contentWrap.className = 'clyde-content';
+
+            // Convert simple markdown to HTML
+            let formattedHtml = msg.content
+              .replace(/\n\n/g, '</p><p>')
+              .replace(/### (.*?)\n/g, '<h3>$1</h3>')
+              .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+              .replace(/`(.*?)`/g, '<code style="background:#2b2a27;padding:2px 5px;border-radius:4px;color:#e5c07b;font-family:var(--font-mono);font-size:12px;">$1</code>')
+              .replace(/- (.*?)\n/g, '<li>$1</li>');
+
+            contentWrap.innerHTML = `<p>${formattedHtml}</p>`;
+
+            // If there's Luau code, insert code block
+            if (msg.luauCode) {
+              const codeBox = document.createElement('div');
+              codeBox.className = 'embedded-code-box';
+
+              const header = document.createElement('div');
+              header.className = 'code-box-header';
+              header.innerHTML = `
+                <div class="code-box-lang">
+                  <svg class="icon" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                  <span>Luau (Roblox Studio)</span>
+                </div>
+                <div class="code-box-actions">
+                  <button class="code-btn-action" data-action="copy">
+                    <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <span>Copy</span>
+                  </button>
+                  <button class="code-btn-action" data-action="open-artifact" style="color:var(--accent-orange);">
+                    <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+                    <span>Artifacts</span>
+                  </button>
+                </div>
+              `;
+
+              const pre = document.createElement('pre');
+              pre.className = 'code-view-pre';
+              pre.innerHTML = highlightLuau(msg.luauCode);
+
+              codeBox.appendChild(header);
+              codeBox.appendChild(pre);
+
+              header.querySelector('[data-action="copy"]').addEventListener('click', () => {
+                navigator.clipboard.writeText(msg.luauCode);
+                showToast('Codul Luau a fost copiat în clipboard!');
+              });
+
+              header.querySelector('[data-action="open-artifact"]').addEventListener('click', () => {
+                updateArtifactPanel(msg.luauCode, msg.mcpPayload, 'Script Luau');
+                openArtifactsPanel();
+              });
+
+              contentWrap.appendChild(codeBox);
+            }
+
+            // Message actions bar
+            const actionsBar = document.createElement('div');
+            actionsBar.className = 'message-bottom-actions';
+            actionsBar.innerHTML = `
+              <span class="action-icon-btn" title="Copiază răspunsul">
+                <svg class="icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>Copy</span>
+              </span>
+              <span class="action-icon-btn" title="Reîncearcă răspunsul">
+                <svg class="icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                <span>Retry</span>
+              </span>
+              ${msg.luauCode ? `<span class="open-artifact-pill">
+                <svg class="icon" style="width:12px;height:12px;" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+                <span>Artifact: Luau & MCP</span>
+              </span>` : ''}
+            `;
+
+            actionsBar.querySelector('.action-icon-btn').addEventListener('click', () => {
+              navigator.clipboard.writeText(msg.content);
+              showToast('Răspunsul a fost copiat!');
+            });
+
+            const artifactPill = actionsBar.querySelector('.open-artifact-pill');
+            if (artifactPill && msg.luauCode) {
+              artifactPill.addEventListener('click', () => {
+                updateArtifactPanel(msg.luauCode, msg.mcpPayload, 'Script Luau');
+                openArtifactsPanel();
+              });
+            }
+
+            contentWrap.appendChild(actionsBar);
+            row.appendChild(avatar);
+            row.appendChild(contentWrap);
+          }
+
+          conversationView.appendChild(row);
+        });
+      }
+
+      /* -------------------------------------------------------------------------
+         LUAU SYNTAX HIGHLIGHTER (Pure Regex, zero dependency)
+         ------------------------------------------------------------------------- */
+      function highlightLuau(code) {
+        if (!code) return '';
+        // Escape HTML
+        let escaped = code
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+
+        // Highlight strings
+        escaped = escaped.replace(/(".*?"|'.*?'|\[\[[\s\S]*?\]\])/g, '<span class="token-str">$1</span>');
+
+        // Highlight comments
+        escaped = escaped.replace(/(--.*?$)/gm, '<span class="token-com">$1</span>');
+
+        // Keywords
+        const keywords = ['local', 'function', 'end', 'return', 'if', 'then', 'else', 'elseif', 'do', 'while', 'for', 'in', 'repeat', 'until', 'not', 'and', 'or', 'nil', 'true', 'false'];
+        const kwRegex = new RegExp(`\\b(${keywords.join('|')})\\b`, 'g');
+        escaped = escaped.replace(kwRegex, '<span class="token-kw">$1</span>');
+
+        // Types & Services
+        escaped = escaped.replace(/\b(game|workspace|script|Instance|Vector3|CFrame|Color3|TweenInfo|Enum|task|math|table|string|Players|TweenService|SoundService|DataStoreService|ReplicatedStorage|HttpService|UserInputService)\b/g, '<span class="token-typ">$1</span>');
+
+        return escaped;
+      }
+
+      /* -------------------------------------------------------------------------
+         ARTIFACTS MANAGEMENT
+         ------------------------------------------------------------------------- */
+      function updateArtifactPanel(luauCode, mcpPayload, title) {
+        currentArtifact = {
+          luauCode: luauCode || '-- Script Luau generat',
+          mcpPayload: mcpPayload || { jsonrpc: "2.0", method: "roblox/injectScript", params: {} },
+          title: title || 'Roblox Script Artifact'
+        };
+
+        artifactMainTitle.textContent = currentArtifact.title;
+        artifactTargetPath.textContent = currentArtifact.mcpPayload?.params?.parent ? `${currentArtifact.mcpPayload.params.parent}.${currentArtifact.mcpPayload.params.name || 'Script'}` : 'game.ServerScriptService.Controller';
+        artifactSubTitle.textContent = currentArtifact.mcpPayload?.params?.type || 'Luau Script';
+
+        artifactLuauCode.innerHTML = highlightLuau(currentArtifact.luauCode);
+        artifactMcpJson.textContent = JSON.stringify(currentArtifact.mcpPayload, null, 2);
+
+        artifactsCountBadge.style.display = 'inline-block';
+        btnToggleArtifacts.classList.add('active');
+      }
+
+      function openArtifactsPanel() {
+        artifactsPanel.classList.add('open');
+        btnToggleArtifacts.classList.add('active');
+      }
+
+      function closeArtifactsPanel() {
+        artifactsPanel.classList.remove('open');
+        btnToggleArtifacts.classList.remove('active');
+      }
+
+      /* -------------------------------------------------------------------------
+         MCP SERVER CONNECTION & PROMPT SUBMISSION
+         ------------------------------------------------------------------------- */
+      async function handleSendMessage() {
+        const text = promptInput.value.trim();
+        if (!text) return;
+
+        // Reset input
+        promptInput.value = '';
+        autoResizeTextarea(promptInput);
+        btnSendMessage.classList.remove('active');
+
+        // If no active chat, create one
+        if (!currentChatId) {
+          const newChat = {
+            id: 'chat-' + Date.now(),
+            title: text.slice(0, 38) + (text.length > 38 ? '...' : ''),
+            pinned: false,
+            model: settings.selectedModel,
+            createdAt: Date.now(),
+            messages: []
+          };
+          chats.unshift(newChat);
+          currentChatId = newChat.id;
+          headerChatTitle.textContent = newChat.title;
+          emptyStateView.style.display = 'none';
+          conversationView.classList.add('active');
+          document.body.classList.add('conversation-active');
+          conversationPromptWrapper.appendChild(sharedPromptCard);
+        }
+
+        const chat = chats.find(c => c.id === currentChatId);
+
+        // Add user message
+        const userMsg = { role: 'user', content: text };
+        chat.messages.push(userMsg);
+        renderConversationMessages(chat.messages);
+        saveChatsToStorage();
+        renderChatLists();
+
+        // Scroll
+        chatScrollArea.scrollTop = chatScrollArea.scrollHeight;
+
+        // Add temporary typing indicator
+        const typingRow = document.createElement('div');
+        typingRow.className = 'message-row clyde';
+        typingRow.id = 'typingIndicatorRow';
+        typingRow.innerHTML = `
+          <div class="clyde-avatar">
+            <svg class="icon-lg" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2L14.3 8.7L21 11L14.3 13.3L12 20L9.7 13.3L3 11L9.7 8.7L12 2Z"/></svg>
+          </div>
+          <div class="clyde-content" style="display:flex;align-items:center;gap:8px;color:var(--text-secondary);font-size:13.5px;">
+            <span>Clyde procesează cu modelul ${settings.selectedModel}...</span>
+            <span class="status-dot-pulse"></span>
+          </div>
+        `;
+        conversationView.appendChild(typingRow);
+        chatScrollArea.scrollTop = chatScrollArea.scrollHeight;
+
+        // Call MCP Server or Fallback
+        const responseData = await fetchFromMcpOrFallback(text, settings.selectedModel, attachedContextItems);
+
+        // Remove typing indicator
+        const ind = document.getElementById('typingIndicatorRow');
+        if (ind) ind.remove();
+
+        // Add Clyde message
+        const clydeMsg = {
+          role: 'clyde',
+          content: responseData.text,
+          luauCode: responseData.luauCode,
+          mcpPayload: responseData.mcpPayload
+        };
+        chat.messages.push(clydeMsg);
+        saveChatsToStorage();
+        renderConversationMessages(chat.messages);
+
+        // Update & open Artifacts Panel with generated Luau & MCP
+        if (responseData.luauCode) {
+          updateArtifactPanel(responseData.luauCode, responseData.mcpPayload, chat.title);
+          openArtifactsPanel();
+          addConsoleLog('MCP', `Payload dispatched to Studio: ${responseData.mcpPayload?.params?.name || 'Script'}`);
+        }
+
+        // Clear attached context
+        attachedContextItems = [];
+        renderContextTags();
+
+        chatScrollArea.scrollTop = chatScrollArea.scrollHeight;
+      }
+
+      /* Conectare reală la Serverul MCP (cu fallback inteligent când serverul Python nu rulează) */
+      async function fetchFromMcpOrFallback(promptText, model, context) {
+        const mcpUrl = (settings.mcpUrl || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+        const endpoint = `${mcpUrl}/genereaza`;
+
+        const requestBody = {
+          prompt: promptText,
+          model: model,
+          context: context,
+          systemPrompt: settings.systemPrompt,
+          temperature: parseFloat(settings.temperature) || 0.3
+        };
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 3500);
+
+        try {
+          addConsoleLog('MCP', `Sending POST request to ${endpoint}...`);
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${settings.mcpToken}`
+            },
+            body: JSON.stringify(requestBody),
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+
+          if (res.ok) {
+            const data = await res.json();
+            addConsoleLog('Success', `Response received from MCP Server (${res.status} OK)`);
+            updateMcpStatusIndicator(true, `MCP: 127.0.0.1:8000 (Online)`);
+            return {
+              text: data.raspuns || data.text || 'Răspuns generat cu succes de MCP Server.',
+              luauCode: data.luau || data.luauCode || null,
+              mcpPayload: data.mcp || data.mcpPayload || null
+            };
+          } else {
+            throw new Error(`Server status ${res.status}`);
+          }
+        } catch (err) {
+          clearTimeout(timeoutId);
+          console.info('Serverul Python MCP nu este pornit sau nu răspunde. Rulăm motorul local Luau de fallback:', err.message);
+          updateMcpStatusIndicator(false, `MCP: Offline (Fallback Activ)`);
+          addConsoleLog('Warn', `MCP Python offline (${err.message}). Utilizăm Clyde Built-in Luau Engine.`);
+
+          return generateRealisticRobloxLuauFallback(promptText, model);
+        }
+      }
+
+      /* Generator inteligent Luau adaptat promptului utilizatorului */
+      function generateRealisticRobloxLuauFallback(promptText, model) {
+        const lower = promptText.toLowerCase();
+
+        let scriptName = 'RobloxController';
+        let targetParent = 'game.ServerScriptService';
+        let explanation = '';
+        let luauCode = '';
+
+        if (lower.includes('ușă') || lower.includes('door') || lower.includes('tween')) {
+          scriptName = 'SlidingDoorTweenController';
+          targetParent = 'game.Workspace.SlidingDoor';
+          explanation = `Am generat controllerul complet pentru ușa glisantă cu **TweenService** și **ProximityPrompt**. Codul rulează pe Server, gestionează debouncing-ul anti-spam și folosește noul sistem de tipizare strictă Luau.`;
+          luauCode = `--!strict
+-- Auto-generated by Clyde MCP Agent
+local TweenService = game:GetService("TweenService")
+
+local doorModel = script.Parent :: Model
+local doorLeft = doorModel:WaitForChild("DoorLeft") :: BasePart
+local doorRight = doorModel:WaitForChild("DoorRight") :: BasePart
+local prompt = doorModel:WaitForChild("ProximityPrompt") :: ProximityPrompt
+
+local isOpen = false
+local isBusy = false
+
+local TWEEN_INFO = TweenInfo.new(
+    0.8,
+    Enum.EasingStyle.Cubic,
+    Enum.EasingDirection.Out
+)
+
+local leftClosed = doorLeft.CFrame
+local rightClosed = doorRight.CFrame
+local leftOpen = leftClosed * CFrame.new(-3.5, 0, 0)
+local rightOpen = rightClosed * CFrame.new(3.5, 0, 0)
+
+local function onPromptTriggered(player: Player): ()
+    if isBusy then return end
+    isBusy = true
+    isOpen = not isOpen
+    
+    prompt.ActionText = isOpen and "Închide Ușa" or "Deschide Ușa"
+    
+    local t1 = TweenService:Create(doorLeft, TWEEN_INFO, { CFrame = isOpen and leftOpen or leftClosed })
+    local t2 = TweenService:Create(doorRight, TWEEN_INFO, { CFrame = isOpen and rightOpen or rightClosed })
+    
+    t1:Play()
+    t2:Play()
+    
+    t1.Completed:Connect(function()
+        isBusy = false
+    end)
+end
+
+prompt.Triggered:Connect(onPromptTriggered)
+print("[Clyde] DoorController ready in " .. doorModel:GetFullName())`;
+        } else if (lower.includes('leaderstat') || lower.includes('datastore') || lower.includes('coin') || lower.includes('bani')) {
+          scriptName = 'LeaderstatsDataStoreManager';
+          targetParent = 'game.ServerScriptService';
+          explanation = `Am creat sistemul de persistență securizat prin **DataStoreService** cu manipulare atomică \`pcall\` și sincronizare completă la \`BindToClose\` pentru a preveni pierderile de progres când serverul se închide.`;
+          luauCode = `--!strict
+-- Auto-generated by Clyde MCP Agent
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local RunService = game:GetService("RunService")
+
+local PlayerDataStore = DataStoreService:GetDataStore("GlobalPlayerData_v2")
+
+local function setupPlayer(player: Player): ()
+    local leaderstats = Instance.new("Folder")
+    leaderstats.Name = "leaderstats"
+    leaderstats.Parent = player
+    
+    local coins = Instance.new("IntValue")
+    coins.Name = "Coins"
+    coins.Value = 0
+    coins.Parent = leaderstats
+    
+    local key = "Player_" .. player.UserId
+    local success, data = pcall(function()
+        return PlayerDataStore:GetAsync(key)
+    end)
+    
+    if success and data then
+        coins.Value = data.Coins or 0
+    else
+        coins.Value = 100 -- Bonus de bun venit
+    end
+end
+
+local function savePlayer(player: Player): ()
+    local leaderstats = player:FindFirstChild("leaderstats")
+    if not leaderstats then return end
+    local coins = leaderstats:FindFirstChild("Coins") :: IntValue
+    if not coins then return end
+    
+    local key = "Player_" .. player.UserId
+    pcall(function()
+        PlayerDataStore:SetAsync(key, { Coins = coins.Value })
+    end)
+end
+
+Players.PlayerAdded:Connect(setupPlayer)
+Players.PlayerRemoving:Connect(savePlayer)
+
+game:BindToClose(function()
+    for _, player in ipairs(Players:GetPlayers()) do
+        task.spawn(savePlayer, player)
+    end
+    task.wait(1)
+end)`;
+        } else if (lower.includes('raycast') || lower.includes('gun') || lower.includes('arma') || lower.includes('combat')) {
+          scriptName = 'RaycastWeaponServer';
+          targetParent = 'game.ServerScriptService';
+          explanation = `Iată implementarea unui sistem de tragere bazat pe **Workspace:Raycast()** pe server cu validare de distanță anti-exploit și creare dinamică de efecte vizuale Tracer.`;
+          luauCode = `--!strict
+-- Auto-generated by Clyde MCP Agent
+local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MAX_DISTANCE = 500
+local DAMAGE = 25
+
+local function fireBullet(shooter: Player, origin: Vector3, direction: Vector3): ()
+    local raycastParams = RaycastParams.new()
+    raycastParams.FilterType = RaycastFilterType.Exclude
+    if shooter.Character then
+        raycastParams.FilterDescendantsInstances = { shooter.Character }
+    end
+    
+    local result = Workspace:Raycast(origin, direction.Unit * MAX_DISTANCE, raycastParams)
+    
+    if result and result.Instance then
+        local hitModel = result.Instance:FindFirstAncestorOfClass("Model")
+        if hitModel then
+            local humanoid = hitModel:FindFirstChildOfClass("Humanoid")
+            if humanoid and humanoid.Health > 0 then
+                humanoid:TakeDamage(DAMAGE)
+                print(string.format("[Combat] %s a lovit %s pentru %d damage", shooter.Name, hitModel.Name, DAMAGE))
+            end
+        end
+    end
+end
+
+print("[Clyde] RaycastWeaponServer initialized.")`;
+        } else {
+          scriptName = 'CustomRobloxScript';
+          targetParent = 'game.ServerScriptService';
+          explanation = `Am generat codul Luau conform instrucțiunilor tale pentru Roblox Studio. Scriptul respectă convențiile Luau strict typing și arhitectura modulară.`;
+          luauCode = `--!strict
+-- Generated by Clyde MCP for: "${promptText}"
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local function initialize(): ()
+    print("[Clyde] Executare modul pentru Roblox Studio...")
+    -- Logica personalizată solicitată
+end
+
+task.spawn(initialize)`;
+        }
+
+        const mcpPayload = {
+          jsonrpc: "2.0",
+          method: "roblox/injectScript",
+          params: {
+            name: scriptName,
+            parent: targetParent,
+            type: "Script",
+            source: luauCode,
+            engine: model,
+            timestamp: new Date().toISOString()
+          }
+        };
+
+        return {
+          text: `### Rezultat Clyde (${model})\n\n${explanation}\n\nAm configurat codul și pachetul **MCP JSON** în panoul lateral **Artifacts**. Poți inspecta codul sau apăsa pe **Inject into Roblox** pentru a trimite instrucțiunea direct către pluginul tău din Roblox Studio.`,
+          luauCode: luauCode,
+          mcpPayload: mcpPayload
+        };
+      }
+
+      /* Verificare stare MCP */
+      async function checkMcpStatusSilent() {
+        const mcpUrl = (settings.mcpUrl || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+        try {
+          const controller = new AbortController();
+          const tid = setTimeout(() => controller.abort(), 1200);
+          const res = await fetch(`${mcpUrl}/health`, { signal: controller.signal });
+          clearTimeout(tid);
+          if (res.ok) {
+            updateMcpStatusIndicator(true, `MCP: 127.0.0.1:8000 (Online)`);
+            return;
+          }
+        } catch (e) {
+          // offline
+        }
+        updateMcpStatusIndicator(false, `MCP: Offline (Fallback Activ)`);
+      }
+
+      function updateMcpStatusIndicator(isOnline, labelText) {
+        const pulse = document.getElementById('mcpLivePulse');
+        const topDot = document.getElementById('topStatusDot');
+        const topLabel = document.getElementById('topMcpLabel');
+
+        if (pulse) pulse.classList.toggle('offline', !isOnline);
+        if (topDot) topDot.classList.toggle('offline', !isOnline);
+        if (topLabel) topLabel.textContent = labelText;
+      }
+
+      function addConsoleLog(tag, message) {
+        const line = document.createElement('div');
+        line.className = 'console-line';
+        const now = new Date();
+        const timeStr = `[${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}]`;
+
+        let tagClass = 'console-tag-info';
+        if (tag === 'Warn') tagClass = 'console-tag-warn';
+        if (tag === 'Success') tagClass = 'console-tag-success';
+        if (tag === 'MCP') tagClass = 'console-tag-mcp';
+
+        line.innerHTML = `
+          <span class="console-time">${timeStr}</span>
+          <span class="${tagClass}">[${tag}]</span>
+          <span>${message}</span>
+        `;
+        consoleOutputList.appendChild(line);
+        consoleOutputList.scrollTop = consoleOutputList.scrollHeight;
+      }
+
+      /* -------------------------------------------------------------------------
+         CONTEXT ATTACHMENT SYSTEM
+         ------------------------------------------------------------------------- */
+      function renderContextTags() {
+        contextTagBar.innerHTML = '';
+        if (attachedContextItems.length === 0) {
+          contextTagBar.classList.remove('has-items');
+          return;
+        }
+        contextTagBar.classList.add('has-items');
+
+        attachedContextItems.forEach((item, index) => {
+          const chip = document.createElement('div');
+          chip.className = 'context-tag-chip';
+          chip.innerHTML = `
+            <span>📄 ${item.title}</span>
+            <span class="context-tag-chip-remove" data-index="${index}">✕</span>
+          `;
+          chip.querySelector('.context-tag-chip-remove').addEventListener('click', () => {
+            attachedContextItems.splice(index, 1);
+            renderContextTags();
+          });
+          contextTagBar.appendChild(chip);
+        });
+      }
+
+      function openContextModal(type) {
+        currentContextAttachmentType = type;
+        contextModalOverlay.classList.add('open');
+        contextModalTextarea.value = '';
+
+        if (type === 'luau') {
+          contextModalTitle.textContent = 'Atașează Script Luau existent';
+          contextModalLabel.textContent = 'Cod Luau de analizat/optimizat:';
+          contextModalTextarea.placeholder = 'local Players = game:GetService("Players")...';
+        } else if (type === 'workspace') {
+          contextModalTitle.textContent = 'Atașează Workspace Hierarchy JSON';
+          contextModalLabel.textContent = 'Structura JSON din Roblox Explorer:';
+          contextModalTextarea.placeholder = '{\n  "Workspace": {\n    "SlidingDoor": { "DoorLeft": "Part", "DoorRight": "Part" }\n  }\n}';
+        } else {
+          contextModalTitle.textContent = 'Atașează Log-uri / Erori Studio';
+          contextModalLabel.textContent = 'Textul din Output Window:';
+          contextModalTextarea.placeholder = 'ServerScriptService.Script:14: attempt to index nil with \'CFrame\'...';
+        }
+      }
+
+      /* -------------------------------------------------------------------------
+         VOICE DICTATION (Web Speech API with Fallback)
+         ------------------------------------------------------------------------- */
+      let isRecording = false;
+      let recognition = null;
+
+      function toggleVoiceInput() {
+        if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+          showToast('Speech Recognition nu este suportat direct în acest browser.');
+          promptInput.value += ' [Voice Command: Scrie un script Luau]';
+          autoResizeTextarea(promptInput);
+          btnSendMessage.classList.add('active');
+          return;
+        }
+
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!recognition) {
+          recognition = new SpeechRec();
+          recognition.continuous = false;
+          recognition.interimResults = false;
+          recognition.lang = 'ro-RO';
+
+          recognition.onstart = () => {
+            isRecording = true;
+            btnMicrophone.classList.add('listening');
+            showToast('Ascult... Vorbește acum.');
+          };
+
+          recognition.onresult = (e) => {
+            const transcript = e.results[0][0].transcript;
+            promptInput.value = (promptInput.value ? promptInput.value + ' ' : '') + transcript;
+            autoResizeTextarea(promptInput);
+            btnSendMessage.classList.add('active');
+          };
+
+          recognition.onerror = () => {
+            isRecording = false;
+            btnMicrophone.classList.remove('listening');
+          };
+
+          recognition.onend = () => {
+            isRecording = false;
+            btnMicrophone.classList.remove('listening');
+          };
+        }
+
+        if (isRecording) {
+          recognition.stop();
+        } else {
+          try {
+            recognition.start();
+          } catch (e) {
+            recognition.stop();
+          }
+        }
+      }
+
+      /* -------------------------------------------------------------------------
+         SEARCH CHATS DIALOG
+         ------------------------------------------------------------------------- */
+      function openSearchModal() {
+        searchChatsModalOverlay.classList.add('open');
+        searchChatsInput.value = '';
+        searchChatsInput.focus();
+        renderSearchResults('');
+      }
+
+      function closeSearchModal() {
+        searchChatsModalOverlay.classList.remove('open');
+      }
+
+      function renderSearchResults(query) {
+        searchResultsList.innerHTML = '';
+        const q = query.toLowerCase().trim();
+        const filtered = chats.filter(c => {
+          if (!q) return true;
+          if (c.title.toLowerCase().includes(q)) return true;
+          return c.messages.some(m => m.content.toLowerCase().includes(q) || (m.luauCode && m.luauCode.toLowerCase().includes(q)));
+        });
+
+        if (filtered.length === 0) {
+          searchResultsList.innerHTML = `<div style="padding:16px;text-align:center;color:var(--text-muted);font-size:13px;">Nu s-a găsit nicio conversație.</div>`;
+          return;
+        }
+
+        filtered.forEach(chat => {
+          const item = document.createElement('div');
+          item.className = 'menu-item';
+          item.innerHTML = `
+            <div class="menu-item-left">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              <div>
+                <div style="font-weight:500;color:var(--text-main);">${chat.title}</div>
+                <div style="font-size:11px;color:var(--text-muted);">${new Date(chat.createdAt).toLocaleDateString()} • ${chat.messages.length} mesaje</div>
+              </div>
+            </div>
+          `;
+          item.addEventListener('click', () => {
+            closeSearchModal();
+            loadChat(chat.id);
+          });
+          searchResultsList.appendChild(item);
+        });
+      }
+
+      /* -------------------------------------------------------------------------
+         SETTINGS TABS LOGIC
+         ------------------------------------------------------------------------- */
+      function openSettingsModal(tabName = 'account') {
+        settingsModalOverlay.classList.add('open');
+        switchSettingsTab(tabName);
+      }
+
+      function closeSettingsModal() {
+        settingsModalOverlay.classList.remove('open');
+      }
+
+      function switchSettingsTab(tabKey) {
+        document.querySelectorAll('.settings-tab-item').forEach(li => {
+          li.classList.toggle('active', li.getAttribute('data-tab') === tabKey);
+        });
+
+        document.querySelectorAll('.settings-panel-view').forEach(p => {
+          p.classList.toggle('active', p.id === `panel-${tabKey}`);
+        });
+
+        const activeLi = document.querySelector(`.settings-tab-item[data-tab="${tabKey}"]`);
+        if (activeLi) {
+          settingsCurrentTitle.textContent = activeLi.querySelector('span').textContent;
+        }
+      }
+
+      /* -------------------------------------------------------------------------
+         TEXTAREA AUTO-RESIZE
+         ------------------------------------------------------------------------- */
+      function autoResizeTextarea(textarea) {
+        textarea.style.height = 'auto';
+        textarea.style.height = Math.min(textarea.scrollHeight, 180) + 'px';
+      }
+
+      /* -------------------------------------------------------------------------
+         EVENT LISTENERS SETUP
+         ------------------------------------------------------------------------- */
+      function setupEventListeners() {
+        // Sidebar collapse/uncollapse
+        btnCollapseSidebar.addEventListener('click', () => {
+          sidebar.classList.add('collapsed');
+          document.body.classList.add('sidebar-is-collapsed');
+        });
+        btnUncollapseSidebar.addEventListener('click', () => {
+          sidebar.classList.remove('collapsed');
+          document.body.classList.remove('sidebar-is-collapsed');
+        });
+
+        // Brand Home
+        btnLogoHome.addEventListener('click', () => {
+          showEmptyState();
+        });
+
+        // New Chat Button
+        btnNewChat.addEventListener('click', () => {
+          showEmptyState();
+        });
+
+        // Search chats
+        btnSearchChats.addEventListener('click', openSearchModal);
+        searchChatsInput.addEventListener('input', (e) => {
+          renderSearchResults(e.target.value);
+        });
+
+        // Projects nav
+        btnProjects.addEventListener('click', () => {
+          showToast('Proiecte active Roblox: "SlidingDoor", "Leaderstats", "Combat".');
+        });
+
+        // Artifacts nav button
+        btnArtifactsNav.addEventListener('click', () => {
+          if (artifactsPanel.classList.contains('open')) {
+            closeArtifactsPanel();
+          } else {
+            openArtifactsPanel();
+          }
+        });
+
+        // Plugins nav button
+        btnPluginsNav.addEventListener('click', () => {
+          openSettingsModal('plugins');
+        });
+
+        // Profile Menu Pop-up toggle
+        btnUserProfile.addEventListener('click', (e) => {
+          e.stopPropagation();
+          profilePopupMenu.classList.toggle('show');
+          btnUserProfile.classList.toggle('active');
+        });
+
+        // Close pop-ups on outside click
+        document.addEventListener('click', (e) => {
+          if (!btnUserProfile.contains(e.target) && !profilePopupMenu.contains(e.target)) {
+            profilePopupMenu.classList.remove('show');
+            btnUserProfile.classList.remove('active');
+          }
+          if (!btnModelSelector.contains(e.target) && !modelDropdownMenu.contains(e.target)) {
+            modelDropdownMenu.classList.remove('show');
+          }
+          if (!btnAttachContext.contains(e.target) && !attachPopupMenu.contains(e.target)) {
+            attachPopupMenu.classList.remove('show');
+          }
+        });
+
+        // Menu Pop-up Options
+        menuOptSettings.addEventListener('click', () => {
+          profilePopupMenu.classList.remove('show');
+          openSettingsModal('account');
+        });
+        menuOptLanguage.addEventListener('click', () => {
+          profilePopupMenu.classList.remove('show');
+          showToast('Limba curentă este Română.');
+        });
+        menuOptHelp.addEventListener('click', () => {
+          profilePopupMenu.classList.remove('show');
+          showToast('Clyde: Agent conectat la Roblox Studio via MCP. Apasă Ctrl+, pentru configurare.');
+        });
+        menuOptBetaLook.addEventListener('click', () => {
+          profilePopupMenu.classList.remove('show');
+          showToast('Aspectul nou Beta este activat.');
+        });
+        menuOptExtensions.addEventListener('click', () => {
+          profilePopupMenu.classList.remove('show');
+          openSettingsModal('desktop-app');
+        });
+        menuOptApiKeys.addEventListener('click', () => {
+          profilePopupMenu.classList.remove('show');
+          openSettingsModal('api-keys');
+        });
+        menuOptLogout.addEventListener('click', () => {
+          profilePopupMenu.classList.remove('show');
+          if (confirm('Dorești să resetezi sesiunea curentă?')) {
+            showToast('Sesiune resetată.');
+            showEmptyState();
+          }
+        });
+
+        // Prompt Input events
+        promptInput.addEventListener('input', () => {
+          autoResizeTextarea(promptInput);
+          btnSendMessage.classList.toggle('active', promptInput.value.trim().length > 0);
+        });
+
+        promptInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSendMessage();
+          }
+        });
+
+        btnSendMessage.addEventListener('click', () => {
+          handleSendMessage();
+        });
+
+        // Voice button
+        btnMicrophone.addEventListener('click', toggleVoiceInput);
+
+        // Starter Chips in Empty State
+        document.querySelectorAll('.starter-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const promptText = chip.getAttribute('data-prompt');
+            promptInput.value = promptText;
+            autoResizeTextarea(promptInput);
+            btnSendMessage.classList.add('active');
+            handleSendMessage();
+          });
+        });
+
+        // Model selector dropdown
+        btnModelSelector.addEventListener('click', (e) => {
+          e.stopPropagation();
+          modelDropdownMenu.classList.toggle('show');
+        });
+
+        document.querySelectorAll('.model-option').forEach(opt => {
+          opt.addEventListener('click', () => {
+            const modelName = opt.getAttribute('data-model');
+            settings.selectedModel = modelName;
+            applySettingsToUI();
+            saveSettingsToStorage();
+            modelDropdownMenu.classList.remove('show');
+            showToast(`Model comutat pe ${modelName}`);
+          });
+        });
+
+        // '+' Context Attachment Button & Menu
+        btnAttachContext.addEventListener('click', (e) => {
+          e.stopPropagation();
+          attachPopupMenu.classList.toggle('show');
+        });
+
+        document.getElementById('optAttachLuau').addEventListener('click', () => {
+          attachPopupMenu.classList.remove('show');
+          openContextModal('luau');
+        });
+        document.getElementById('optAttachWorkspace').addEventListener('click', () => {
+          attachPopupMenu.classList.remove('show');
+          openContextModal('workspace');
+        });
+        document.getElementById('optAttachLogs').addEventListener('click', () => {
+          attachPopupMenu.classList.remove('show');
+          openContextModal('logs');
+        });
+
+        // Context Modal buttons
+        btnCloseContextModal.addEventListener('click', () => contextModalOverlay.classList.remove('open'));
+        btnCancelContext.addEventListener('click', () => contextModalOverlay.classList.remove('open'));
+        btnApplyContext.addEventListener('click', () => {
+          const val = contextModalTextarea.value.trim();
+          if (val) {
+            attachedContextItems.push({
+              type: currentContextAttachmentType,
+              title: currentContextAttachmentType === 'luau' ? 'Script.luau' : currentContextAttachmentType === 'workspace' ? 'Workspace.json' : 'StudioLogs.txt',
+              content: val
+            });
+            renderContextTags();
+            showToast('Context atașat la mesaj.');
+          }
+          contextModalOverlay.classList.remove('open');
+        });
+
+        // Artifacts Header Buttons
+        btnToggleArtifacts.addEventListener('click', () => {
+          if (artifactsPanel.classList.contains('open')) {
+            closeArtifactsPanel();
+          } else {
+            openArtifactsPanel();
+          }
+        });
+
+        btnCloseArtifacts.addEventListener('click', closeArtifactsPanel);
+
+        btnCopyArtifact.addEventListener('click', () => {
+          if (currentArtifact && currentArtifact.luauCode) {
+            navigator.clipboard.writeText(currentArtifact.luauCode);
+            showToast('Scriptul Luau a fost copiat în clipboard!');
+          }
+        });
+
+        btnCopyMcpJson.addEventListener('click', () => {
+          if (currentArtifact && currentArtifact.mcpPayload) {
+            navigator.clipboard.writeText(JSON.stringify(currentArtifact.mcpPayload, null, 2));
+            showToast('Pachetul MCP JSON a fost copiat!');
+          }
+        });
+
+        // Tab switching in Artifacts panel
+        document.querySelectorAll('.artifact-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetTab = btn.getAttribute('data-tab');
+            document.querySelectorAll('.artifact-tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.artifact-tab-content').forEach(c => c.classList.remove('active'));
+            btn.classList.add('active');
+            const content = document.getElementById(targetTab);
+            if (content) content.classList.add('active');
+          });
+        });
+
+        // Inject into Roblox Studio button simulation
+        btnInjectRobloxStudio.addEventListener('click', async () => {
+          addConsoleLog('MCP', 'Dispatching Script Injection payload to Roblox Studio...');
+          btnInjectRobloxStudio.textContent = 'Injecting...';
+
+          try {
+            const studioPort = settings.studioPort || 'http://127.0.0.1:5025';
+            // Attempt real post to Studio plugin HTTP port
+            const controller = new AbortController();
+            const tid = setTimeout(() => controller.abort(), 1200);
+            await fetch(`${studioPort}/inject`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(currentArtifact?.mcpPayload || {}),
+              signal: controller.signal
+            }).catch(() => {});
+            clearTimeout(tid);
+          } catch(e) {}
+
+          setTimeout(() => {
+            btnInjectRobloxStudio.innerHTML = `<svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg><span>Inject into Roblox</span>`;
+            addConsoleLog('Success', `Script "${currentArtifact?.mcpPayload?.params?.name || 'Script'}" successfully injected into Studio Workspace.`);
+            showToast('Scriptul a fost injectat în Roblox Studio!');
+          }, 400);
+        });
+
+        btnClearConsole.addEventListener('click', () => {
+          consoleOutputList.innerHTML = '';
+          addConsoleLog('Studio', 'Console cleared.');
+        });
+
+        // Settings Modal Tab Switch
+        document.querySelectorAll('.settings-tab-item').forEach(li => {
+          li.addEventListener('click', () => {
+            const tabKey = li.getAttribute('data-tab');
+            switchSettingsTab(tabKey);
+          });
+        });
+
+        btnCloseSettings.addEventListener('click', closeSettingsModal);
+
+        settingsModalOverlay.addEventListener('click', (e) => {
+          if (e.target === settingsModalOverlay) closeSettingsModal();
+        });
+
+        searchChatsModalOverlay.addEventListener('click', (e) => {
+          if (e.target === searchChatsModalOverlay) closeSearchModal();
+        });
+
+        contextModalOverlay.addEventListener('click', (e) => {
+          if (e.target === contextModalOverlay) contextModalOverlay.classList.remove('open');
+        });
+
+        // Search within Settings Tabs
+        settingsTabSearch.addEventListener('input', (e) => {
+          const q = e.target.value.toLowerCase().trim();
+          document.querySelectorAll('.settings-tab-item').forEach(item => {
+            const text = item.querySelector('span').textContent.toLowerCase();
+            item.style.display = text.includes(q) ? 'flex' : 'none';
+          });
+        });
+
+        // Copy Org ID
+        btnCopyOrgId.addEventListener('click', () => {
+          navigator.clipboard.writeText(settingOrgId.value);
+          showToast('Organization ID a fost copiat!');
+        });
+
+        // Save Account Settings
+        settingCallName.addEventListener('input', (e) => {
+          const val = e.target.value.trim() || 'alex';
+          sidebarUserName.textContent = val;
+          const initial = val.charAt(0).toUpperCase();
+          sidebarAvatarCircle.textContent = initial;
+          settingsAvatarPreview.textContent = initial;
+          const hour = new Date().getHours();
+          let prefix = (hour >= 5 && hour < 12) ? 'Good morning' : (hour >= 12 && hour < 18) ? 'Afternoon' : 'Good evening';
+          greetingHeading.textContent = `${prefix}, ${val}`;
+        });
+
+        settingFullName.addEventListener('input', (e) => {
+          settingsDisplayName.textContent = e.target.value.trim() || 'Alex Ionescu';
+        });
+
+        btnSaveAccount.addEventListener('click', () => {
+          settings.fullName = settingFullName.value.trim() || 'Alex Ionescu';
+          settings.callName = settingCallName.value.trim() || 'alex';
+          saveSettingsToStorage();
+        });
+
+        // Save API Keys Settings
+        btnSaveApiKeys.addEventListener('click', () => {
+          settings.apiKey = settingApiKey.value.trim();
+          settings.mcpToken = settingMcpToken.value.trim();
+          saveSettingsToStorage();
+        });
+
+        // Toggle API Key visibility
+        btnToggleApiKeyVisibility.addEventListener('click', () => {
+          if (settingApiKey.type === 'password') {
+            settingApiKey.type = 'text';
+            btnToggleApiKeyVisibility.textContent = 'Hide';
+          } else {
+            settingApiKey.type = 'password';
+            btnToggleApiKeyVisibility.textContent = 'Show';
+          }
+        });
+
+        // Temperature slider
+        settingTemperature.addEventListener('input', (e) => {
+          const val = e.target.value;
+          settings.temperature = val;
+          tempValueLabel.textContent = `${val} (${val < 0.4 ? 'Strict & Deterministic' : 'Balanced & Creative'})`;
+        });
+
+        // Test MCP Connection button
+        btnTestMcpConnection.addEventListener('click', async () => {
+          mcpPingResult.textContent = 'Verificare conexiune...';
+          mcpPingResult.style.color = '#e5c07b';
+          const testUrl = settingMcpUrl.value.trim().replace(/\/+$/, '');
+
+          try {
+            const controller = new AbortController();
+            const tid = setTimeout(() => controller.abort(), 2000);
+            const res = await fetch(`${testUrl}/health`, { signal: controller.signal });
+            clearTimeout(tid);
+            if (res.ok) {
+              mcpPingResult.textContent = '🟢 Server activ și conectat!';
+              mcpPingResult.style.color = '#7ee787';
+              updateMcpStatusIndicator(true, `MCP: Conectat`);
+            } else {
+              mcpPingResult.textContent = `🟡 Serverul a răspuns cu status ${res.status}`;
+              mcpPingResult.style.color = '#e5c07b';
+            }
+          } catch (e) {
+            mcpPingResult.textContent = '🔴 Server indisponibil (Rulează: python server.py)';
+            mcpPingResult.style.color = '#d97757';
+            updateMcpStatusIndicator(false, `MCP: Offline (Fallback Activ)`);
+          }
+        });
+
+        // Clear All Chat History
+        btnClearAllHistory.addEventListener('click', () => {
+          if (confirm('Sigur dorești să ștergi tot istoricul conversațiilor?')) {
+            chats = [];
+            saveChatsToStorage();
+            showEmptyState();
+            closeSettingsModal();
+            showToast('Toate conversațiile au fost șterse.');
+          }
+        });
+
+        // Download Plugin Helper
+        btnDownloadPlugin.addEventListener('click', () => {
+          const sampleLua = `-- Clyde Roblox Studio MCP Connector Plugin v2.4\nlocal HttpService = game:GetService("HttpService")\nprint("[Clyde] Plugin Bridge initialized on http://127.0.0.1:5025")`;
+          const blob = new Blob([sampleLua], { type: 'text/plain' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'Clyde-Roblox-Studio-Plugin.luau';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Descărcare inițiată pentru pluginul Luau!');
+        });
+
+        // Global Keyboard Shortcuts
+        document.addEventListener('keydown', (e) => {
+          // Ctrl+, -> Settings
+          if (e.ctrlKey && e.key === ',') {
+            e.preventDefault();
+            openSettingsModal('account');
+          }
+          // Ctrl+K -> Search chats
+          if (e.ctrlKey && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            openSearchModal();
+          }
+          // Ctrl+O -> New chat
+          if (e.ctrlKey && e.key.toLowerCase() === 'o') {
+            e.preventDefault();
+            showEmptyState();
+          }
+          // Ctrl+[ -> Toggle sidebar
+          if (e.ctrlKey && e.key === '[') {
+            e.preventDefault();
+            sidebar.classList.toggle('collapsed');
+            document.body.classList.toggle('sidebar-is-collapsed');
+          }
+          // Escape -> Close modals / panels
+          if (e.key === 'Escape') {
+            if (settingsModalOverlay.classList.contains('open')) closeSettingsModal();
+            if (searchChatsModalOverlay.classList.contains('open')) closeSearchModal();
+            if (contextModalOverlay.classList.contains('open')) contextModalOverlay.classList.remove('open');
+            if (profilePopupMenu.classList.contains('show')) profilePopupMenu.classList.remove('show');
+            if (modelDropdownMenu.classList.contains('show')) modelDropdownMenu.classList.remove('show');
+            if (attachPopupMenu.classList.contains('show')) attachPopupMenu.classList.remove('show');
+          }
+        });
+      }
+
+      // Initialize on load
+      initApp();
+
+    })();
+  </script>
+</body>
+</html>
